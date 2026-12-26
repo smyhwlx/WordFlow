@@ -59,11 +59,12 @@ public sealed class DifficultWordsViewModel(DifficultWords service, GetConfusabl
     public string Summary => loadFailed ? "困难词读取失败，请刷新重试" : !loaded ? "正在读取学习记录…" : $"待巩固 {all.Count(w => w.Tags != DifficultyTag.Mastered)} 个   ·   今日已练 {all.Count(w => w.Entry.PracticedToday)} 个   ·   已攻克 {all.Count(w => w.Tags == DifficultyTag.Mastered)} 个";
     public string Suggestion => !loaded || loadFailed ? "" : all.FirstOrDefault(w => w.Available && !w.Entry.PracticedToday && w.Tags != DifficultyTag.Mastered) is { } next
         ? $"建议先练 {next.Word}  ·  {next.Categories}" : "今天没有新的困难词需要加练";
-    public string CountText => loading ? "正在整理学习记录…" : rows.Length == 0 ? "当前条件下没有匹配的单词" : $"共 {rows.Length} 个 · 按优先级排列，选词查看释义";
+    public string CountText => loading ? "正在整理学习记录…" : rows.Length == 0 ? "当前条件下没有匹配的单词" : $"共 {rows.Length} 个 · 今日可新练 {rows.Count(w => w.Available && !w.Entry.PracticedToday)} 个 · 选词查看释义";
     public string Notice { get => notice; private set => SetProperty(ref notice, value); }
     public string Feedback { get => feedback; private set => SetProperty(ref feedback, value); }
     public bool CanStart => !saving && !loading && rows.Any(w => w.Available);
-    public bool CanStartFive => !saving && !loading && rows.Any(w => w.Available && !w.Entry.PracticedToday);
+    public IReadOnlyList<int> BatchSizes { get; } = [5, 10, 20, 30, 50];
+    public bool CanStartBatch => !saving && !loading && rows.Any(w => w.Available && !w.Entry.PracticedToday);
     public bool Browsing => !Practicing;
     public bool Practicing => round.Length > 0;
     public DifficultWordRow? Current => round.ElementAtOrDefault(index);
@@ -124,16 +125,16 @@ public sealed class DifficultWordsViewModel(DifficultWords service, GetConfusabl
     private void NotifyList()
     {
         OnPropertyChanged(nameof(Summary)); OnPropertyChanged(nameof(Suggestion));
-        OnPropertyChanged(nameof(CanStart)); OnPropertyChanged(nameof(CanStartFive)); OnPropertyChanged(nameof(CanRetry)); OnPropertyChanged(nameof(CountText));
+        OnPropertyChanged(nameof(CanStart)); OnPropertyChanged(nameof(CanStartBatch)); OnPropertyChanged(nameof(CanRetry)); OnPropertyChanged(nameof(CountText));
     }
 
-    public void Start(bool retry = false, bool selectedOnly = false, bool quick = false)
+    public void Start(bool retry = false, bool selectedOnly = false, int? batchSize = null)
     {
         if (Practicing || saving || loading) return;
         var candidates = retry ? all.Where(w => missed.Contains(w.Id)) :
             selectedOnly ? rows.Where(w => w.Id == Selected?.Id) : rows;
         var available = candidates.Where(w => w.Available);
-        round = quick ? available.Where(w => !w.Entry.PracticedToday).Take(5).ToArray()
+        round = batchSize is int count ? available.Where(w => !w.Entry.PracticedToday).Take(count).ToArray()
             : available.OrderBy(w => w.Entry.PracticedToday).ToArray();
         if (round.Length == 0) { Notice = "这些词正在休息，稍后再练。"; return; }
         missed.Clear();

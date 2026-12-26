@@ -21,7 +21,10 @@ public partial class DifficultWordsPage : UserControl
     }
 
     private void Start_Click(object sender, RoutedEventArgs e) => Model?.Start();
-    private void Quick_Click(object sender, RoutedEventArgs e) => Model?.Start(quick: true);
+    private void Quick_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: int count }) Model?.Start(batchSize: count);
+    }
     private void Single_Click(object sender, RoutedEventArgs e) => Model?.Start(selectedOnly: true);
     private void Retry_Click(object sender, RoutedEventArgs e) => Model?.Start(retry: true);
     private void Speak_Click(object sender, RoutedEventArgs e) => Model?.Pronounce();

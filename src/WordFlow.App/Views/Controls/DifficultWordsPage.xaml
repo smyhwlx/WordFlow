@@ -33,15 +33,26 @@
                 <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
             <DockPanel Margin="0,0,0,12">
-                <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryAction}" Content="开始专项练习"
-                        IsEnabled="{Binding CanStart}" Click="Start_Click" Margin="10,0,0,0"/>
-                <Button DockPanel.Dock="Right" Style="{StaticResource Button.Base}" Content="练 5 个" Margin="10,0,0,0"
-                        ToolTip="按当前筛选和优先级，取今天还没加练的前 5 个词，不足 5 个就练剩下的。"
-                        IsEnabled="{Binding CanStartFive}" Click="Quick_Click"/>
-                <Button DockPanel.Dock="Right" Style="{StaticResource Button.Base}" Content="刷新" Click="Refresh_Click"/>
+                <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryAction}" Content="练全部"
+                        ToolTip="练习当前筛选下所有可练的词，包括今天已经练过的词。"
+                        IsEnabled="{Binding CanStart}" Click="Start_Click" Margin="6,0,0,0"/>
+                <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding BatchSizes}" IsEnabled="{Binding CanStartBatch}"
+                              ToolTip="按优先级选取今天尚未加练的词，数量不足时只练剩下的词。">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource Button.Base}" Padding="9,6" Margin="6,0,0,0"
+                                    Content="{Binding}" ContentStringFormat="练 {0} 个" Click="Quick_Click"
+                                    AutomationProperties.Name="{Binding StringFormat=练 {0} 个}"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
                 <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap"/>
             </DockPanel>
             <DockPanel Grid.Row="1" Margin="0,0,0,12">
+                <Button DockPanel.Dock="Right" Style="{StaticResource Button.Base}" Content="刷新" Click="Refresh_Click"/>
                 <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Category}" DisplayMemberPath="Name"
                           Width="104" Padding="9,6" VerticalContentAlignment="Center" AutomationProperties.Name="困难词分类"/>
                 <Grid Width="160" Margin="10,0">
