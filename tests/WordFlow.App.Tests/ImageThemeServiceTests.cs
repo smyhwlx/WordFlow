@@ -289,6 +289,88 @@ public sealed class ImageThemeServiceTests
         finally { Directory.Delete(root, true); }
     }
 
+    [Fact]
+    public async Task Large_png_beyond_both_legacy_limits_is_resized_once_and_restored_without_the_original()
+    {
+        using var temp = new ThemeRoot("wordflow-large-");
+        var (paths, store) = await CreateStoreAsync(temp.FullName);
+        var path = Path.Combine(temp.FullName, "高清全景.png");
+        using (var file = File.Create(path))
+        {
+            var png = new PngBitmapEncoder();
+            png.Frames.Add(BitmapFrame.Create(new WriteableBitmap(9216, 2048, 96, 96, PixelFormats.Gray8, null)));
+            png.Save(file);
+        }
+        var before = File.ReadAllBytes(path);
+        var service = new ImageThemeService(paths, store);
+        var saved = await service.ImportAsync(path, .83, showWholeImage: true);
+        Assert.Equal(before, File.ReadAllBytes(path));
+        File.Delete(path);
+        var restored = await new ImageThemeService(paths, store).RestoreAsync();
+        Assert.Equal(saved, restored);
+        Assert.True(restored.ShowWholeImage);
+        using var result = File.OpenRead(restored.ImagePath);
+        var frame = BitmapFrame.Create(result);
+        Assert.Equal(2048, frame.PixelWidth);
+        Assert.Equal(455, frame.PixelHeight);
+    }
+
+    [Fact]
+    public async Task Phone_photo_uses_exif_rotation_before_saving_a_portable_skin()
+    {
+        using var temp = new ThemeRoot("wordflow-rotate-");
+        var (paths, store) = await CreateStoreAsync(temp.FullName);
+        var path = Path.Combine(temp.FullName, "portrait.jfif");
+        using (var file = File.Create(path))
+        {
+            var metadata = new BitmapMetadata("jpg");
+            metadata.SetQuery("/app1/ifd/{ushort=274}", (ushort)6);
+            var jpeg = new JpegBitmapEncoder();
+            var bitmap = new WriteableBitmap(3072, 1536, 96, 96, PixelFormats.Bgr24, null);
+            jpeg.Frames.Add(BitmapFrame.Create(bitmap, null, metadata, null));
+            jpeg.Save(file);
+        }
+        var saved = await new ImageThemeService(paths, store).ImportAsync(path, 1);
+        using var result = File.OpenRead(saved.ImagePath);
+        var frame = BitmapFrame.Create(result);
+        Assert.Equal(1024, frame.PixelWidth);
+        Assert.Equal(2048, frame.PixelHeight);
+    }
+
+    [Theory]
+    [InlineData("bmp")]
+    [InlineData("gif")]
+    [InlineData("tiff")]
+    public async Task Converts_other_formats_to_a_static_skin_by_content(string format)
+    {
+        using var temp = new ThemeRoot("wordflow-formats-");
+        var (paths, store) = await CreateStoreAsync(temp.FullName);
+        var path = Path.Combine(temp.FullName, "unknown.bin");
+        using (var file = File.Create(path))
+        {
+            BitmapEncoder encoder = format switch
+            {
+                "bmp" => new BmpBitmapEncoder(), "gif" => new GifBitmapEncoder(), _ => new TiffBitmapEncoder()
+            };
+            encoder.Frames.Add(BitmapFrame.Create(new WriteableBitmap(300, 480, 96, 96, PixelFormats.Bgra32, null)));
+            if (format == "gif") encoder.Frames.Add(encoder.Frames[0]);
+            encoder.Save(file);
+        }
+        var saved = await new ImageThemeService(paths, store).ImportAsync(path, .9);
+        Assert.EndsWith(".png", saved.ImagePath);
+        using var result = File.OpenRead(saved.ImagePath);
+        var decoded = new PngBitmapDecoder(result, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+        var frame = Assert.Single(decoded.Frames);
+        Assert.Equal(300, frame.PixelWidth);
+        Assert.Equal(480, frame.PixelHeight);
+    }
+
+    private sealed class ThemeRoot(string prefix) : IDisposable
+    {
+        public string FullName { get; } = Directory.CreateTempSubdirectory(prefix).FullName;
+        public void Dispose() => Directory.Delete(FullName, recursive: true);
+    }
+
     private static async Task<(AppPaths Paths, SqliteAppSettingStore Store)> CreateStoreAsync(string root)
     {
         var paths = new AppPaths(Path.Combine(root, "local"), Path.Combine(root, "bundled"));

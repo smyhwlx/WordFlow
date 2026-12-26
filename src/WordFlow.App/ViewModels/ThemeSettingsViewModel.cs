@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.IO;
 using WordFlow.App.Bootstrap;
+using WordFlow.App.Styling;
+using System.Windows.Media;
 
 namespace WordFlow.App.ViewModels;
 
@@ -16,6 +18,7 @@ public sealed class ThemeSettingsViewModel : INotifyPropertyChanged
     private readonly SynchronizationContext? ownerContext;
     private readonly object persistenceSync = new();
     private readonly SemaphoreSlim persistenceGate = new(1, 1);
+    private readonly ThemeImageCache images = new();
     private ImageTheme current = ImageTheme.Default;
     private CancellationTokenSource? debounceCancellation;
     private Task durableTail = Task.CompletedTask;
@@ -40,7 +43,7 @@ public sealed class ThemeSettingsViewModel : INotifyPropertyChanged
         if (debounceInterval < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(debounceInterval));
         this.debounceInterval = debounceInterval;
         this.restoreAsync = restoreAsync ?? this.service.RestoreAsync;
-        this.importAsync = importAsync ?? this.service.ImportAsync;
+        this.importAsync = importAsync ?? ((path, opacity, ct) => this.service.ImportAsync(path, opacity, ct, Current.ShowWholeImage));
         this.resetAsync = resetAsync ?? this.service.ResetAsync;
         ownerContext = SynchronizationContext.Current;
     }
@@ -54,13 +57,26 @@ public sealed class ThemeSettingsViewModel : INotifyPropertyChanged
     public double Opacity
     {
         get => Current.Opacity;
-        set => RunOnOwner(() =>
-        {
-            var next = new ImageTheme(Current.ImagePath, ImageThemeService.ClampOpacity(value));
-            if (next == Current) return;
-            SetCurrent(next);
-            SchedulePersistence(next);
-        });
+        set => RunOnOwner(() => UpdateAppearance(Current with { Opacity = ImageThemeService.ClampOpacity(value) }));
+    }
+
+    public bool ShowWholeImage
+    {
+        get => Current.ShowWholeImage;
+        set => RunOnOwner(() => UpdateAppearance(Current with { ShowWholeImage = value }));
+    }
+
+    public ImageBrush? PreviewBrush => IsCustom ? images.Get(Current.ImagePath, ShowWholeImage) : null;
+    public string ImageInfo => PreviewBrush?.ImageSource is System.Windows.Media.Imaging.BitmapSource image
+        ? $"背景副本  ·  {image.PixelWidth} × {image.PixelHeight}  ·  {(ShowWholeImage ? "完整显示" : "等比铺满")}"
+        : "默认浅色背景";
+    public double VeilOpacity => IsCustom ? ThemeVisualMapper.Map(Opacity).VeilOpacity : 0;
+
+    private void UpdateAppearance(ImageTheme next)
+    {
+        if (next == Current) return;
+        SetCurrent(next);
+        SchedulePersistence(next);
     }
 
     public bool IsCustom => !Current.IsDefault;
@@ -115,7 +131,15 @@ public sealed class ThemeSettingsViewModel : INotifyPropertyChanged
 
     private void SetCurrent(ImageTheme value)
     {
+        bool imageChanged = current.ImagePath != value.ImagePath || current.ShowWholeImage != value.ShowWholeImage;
         current = value;
+        if (imageChanged)
+        {
+            PropertyChanged?.Invoke(this, new(nameof(PreviewBrush)));
+            PropertyChanged?.Invoke(this, new(nameof(ImageInfo)));
+        }
+        PropertyChanged?.Invoke(this, new(nameof(ShowWholeImage)));
+        PropertyChanged?.Invoke(this, new(nameof(VeilOpacity)));
         PropertyChanged?.Invoke(this, new(nameof(Current)));
         PropertyChanged?.Invoke(this, new(nameof(Opacity)));
         PropertyChanged?.Invoke(this, new(nameof(IsCustom)));

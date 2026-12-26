@@ -352,12 +352,60 @@ public partial class ControlCenterWindow : Window
         if ((sender as Button)?.Tag is ShortcutBindingItemViewModel item) item.RestoreDefault();
     }
 
+    private static string PictureFilter()
+    {
+        const string common = "*.png;*.jpg;*.jpeg;*.jfif;*.webp;*.bmp;*.gif;*.tif;*.tiff;*.heic;*.heif;*.avif;*.ico;*.wdp;*.jxr;*.dng";
+        IEnumerable<string> extensions = common.Split(';');
+        try
+        {
+            var installed = Windows.Graphics.Imaging.BitmapDecoder.GetDecoderInformationEnumerator()
+                .SelectMany(codec => codec.FileExtensions)
+                .Where(ext => ext.StartsWith('.') && ext.Skip(1).All(char.IsAsciiLetterOrDigit))
+                .Select(ext => "*" + ext).ToArray();
+            extensions = extensions.Concat(installed);
+        }
+        catch (Exception) { /* The picker still accepts every file via the second filter. */ }
+        return $"图片文件|{string.Join(";", extensions.Distinct(StringComparer.OrdinalIgnoreCase))}|所有文件|*.*";
+    }
+
     private async void Import_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Filter = "图片文件|*.png;*.jpg;*.jpeg", Title = "选择图片背景" };
-        if (dialog.ShowDialog(this) != true) return;
-        try { await viewModel.Theme.ImportAsync(dialog.FileName, viewModel.Theme.Opacity); ThemeStatus.Text = $"已使用：{viewModel.Theme.DisplayName}"; }
-        catch (Exception ex) { ThemeStatus.Text = $"图片无法使用：{ex.Message}"; }
+        var dialog = new OpenFileDialog
+        {
+            Filter = PictureFilter(),
+            Title = "选择图片背景"
+        };
+        if (dialog.ShowDialog(this) == true) await ImportPictureAsync(dialog.FileName);
+    }
+
+    private static string? DroppedFile(DragEventArgs e) =>
+        e.Data.GetData(DataFormats.FileDrop) is string[] { Length: 1 } files ? files[0] : null;
+
+    private void Picture_DragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = DroppedFile(e) is null ? DragDropEffects.None : DragDropEffects.Copy;
+        e.Handled = true;
+    }
+
+    private async void Picture_Drop(object sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        if (DroppedFile(e) is { } path) await ImportPictureAsync(path);
+    }
+
+    private async Task ImportPictureAsync(string path)
+    {
+        if (!PictureSettings.IsEnabled) return;
+        PictureSettings.IsEnabled = false;
+        ThemeStatus.Text = "正在适配图片…";
+        try
+        {
+            await viewModel.Theme.ImportAsync(path, viewModel.Theme.Opacity);
+            ThemeStatus.Text = viewModel.Theme.Opacity == 0
+                ? "图片已保存。调高背景浓度即可显示。" : "背景已更新，调整浓度可实时预览。";
+        }
+        catch (Exception ex) { ThemeStatus.Text = $"未更换背景。{ex.Message}"; }
+        finally { PictureSettings.IsEnabled = true; }
     }
 
     private async void Reset_Click(object sender, RoutedEventArgs e)

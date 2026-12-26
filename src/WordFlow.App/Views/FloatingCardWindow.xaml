@@ -15,8 +15,8 @@
             AutomationProperties.Name="打开当前学习卡详情"
             AutomationProperties.HelpText="{Binding DetailsAvailabilityHelp}">
         <Grid>
-            <Border x:Name="ThemeImageLayer" CornerRadius="{StaticResource Radius.Card}" IsHitTestVisible="False" Visibility="Collapsed" />
-            <Border x:Name="ThemeReadabilityVeil" Background="{StaticResource Brush.Surface}" Opacity="0.82" CornerRadius="{StaticResource Radius.Card}" IsHitTestVisible="False" />
+            <Border x:Name="ThemeImageLayer" RenderOptions.BitmapScalingMode="HighQuality" CornerRadius="{StaticResource Radius.Card}" IsHitTestVisible="False" Visibility="Collapsed" />
+            <Border x:Name="ThemeReadabilityVeil" Background="{StaticResource Brush.SkinVeil}" Opacity="0.82" CornerRadius="{StaticResource Radius.Card}" IsHitTestVisible="False" />
             <Grid x:Name="CardContentLayer">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -41,15 +41,17 @@
                         </StackPanel>
                         <Rectangle Width="28" Height="3" RadiusX="1.5" RadiusY="1.5" HorizontalAlignment="Center"
                                    VerticalAlignment="Center" Fill="{StaticResource Brush.Border}" />
-                        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center"
+                        <Border HorizontalAlignment="Right" VerticalAlignment="Center" Padding="8,3" Background="#D9FFFFFF" CornerRadius="8"
                                     Visibility="{Binding HasDailyProgress, Converter={StaticResource BoolVisibility}}"
                                     AutomationProperties.Name="今日学习进度">
+                            <StackPanel>
                             <TextBlock Text="{Binding DailyProgressText, StringFormat=今日 {0}, Mode=OneWay}" FontSize="12"
                                        Foreground="{StaticResource Brush.InkMuted}" HorizontalAlignment="Right" />
                             <ProgressBar Height="3" MinWidth="86" Maximum="1" Value="{Binding DailyProgressRatio, Mode=OneWay}"
                                          Foreground="{StaticResource Brush.Accent}" Background="{StaticResource Brush.AccentSurface}" BorderThickness="0"
                                          Margin="0,3,0,0" />
-                        </StackPanel>
+                            </StackPanel>
+                        </Border>
                     </Grid>
                 </Border>
 
@@ -152,11 +154,13 @@
             </Grid>
 
             <StackPanel Grid.Row="2">
-                <DockPanel x:Name="SkinControl" Margin="23,0,23,14" Visibility="Collapsed">
-                    <TextBlock Text="背景透明度" FontSize="12" Foreground="{StaticResource Brush.InkMuted}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                <Border x:Name="SkinControl" Margin="22,0,22,14" Visibility="Collapsed" Padding="10,4" Background="#DFFFFFFF" CornerRadius="10">
+                    <DockPanel>
+                    <TextBlock Text="背景浓度" FontSize="12" Foreground="{StaticResource Brush.InkMuted}" VerticalAlignment="Center" Margin="0,0,14,0"/>
                     <Slider x:Name="ThemeOpacitySlider" Minimum="0" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="False"
                             IsMoveToPointEnabled="True" ValueChanged="ThemeOpacity_Changed" TabIndex="8" AutomationProperties.Name="卡片背景透明度" />
-                </DockPanel>
+                    </DockPanel>
+                </Border>
                 <Border Margin="20,0,20,12" Padding="10,8" Background="{StaticResource Brush.ErrorSurface}"
                         CornerRadius="{StaticResource Radius.Control}"
                         Visibility="{Binding HasError, Converter={StaticResource BoolVisibility}}">

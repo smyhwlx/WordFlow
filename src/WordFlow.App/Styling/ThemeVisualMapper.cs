@@ -9,6 +9,6 @@ public static class ThemeVisualMapper
     public static ThemeVisualState Map(double opacity)
     {
         double value = ImageThemeService.ClampOpacity(opacity);
-        return new ThemeVisualState(value, 0.88d - (0.76d * value));
+        return new ThemeVisualState(value, 0.88d - (0.16d * value));
     }
 }

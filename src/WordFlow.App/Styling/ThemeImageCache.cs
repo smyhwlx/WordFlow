@@ -16,18 +16,19 @@ public sealed class ThemeImageCache
     internal ThemeImageCache(Func<string, BitmapSource> decode) =>
         this.decode = decode ?? throw new ArgumentNullException(nameof(decode));
 
-    public ImageBrush Get(string path)
+    public ImageBrush Get(string path, bool showWhole = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string normalizedPath = Path.GetFullPath(path);
         lock (sync)
         {
-            if (cachedBrush is not null && string.Equals(cachedPath, normalizedPath, StringComparison.OrdinalIgnoreCase))
-                return cachedBrush;
+            var stretch = showWhole ? Stretch.Uniform : Stretch.UniformToFill;
+            var existing = string.Equals(cachedPath, normalizedPath, StringComparison.OrdinalIgnoreCase) ? cachedBrush : null;
+            if (existing?.Stretch == stretch) return existing;
 
-            BitmapSource bitmap = decode(normalizedPath);
+            BitmapSource bitmap = existing?.ImageSource as BitmapSource ?? decode(normalizedPath);
             if (!bitmap.IsFrozen) bitmap.Freeze();
-            var brush = new ImageBrush(bitmap) { Stretch = Stretch.Fill };
+            var brush = new ImageBrush(bitmap) { Stretch = stretch, AlignmentX = AlignmentX.Center, AlignmentY = AlignmentY.Center };
             brush.Freeze();
             cachedPath = normalizedPath;
             cachedBrush = brush;
@@ -41,7 +42,7 @@ public sealed class ThemeImageCache
         var bitmap = new BitmapImage();
         bitmap.BeginInit();
         bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.CreateOptions = BitmapCreateOptions.PreservePixelFormat;
+        bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
         bitmap.StreamSource = stream;
         bitmap.EndInit();
         bitmap.Freeze();

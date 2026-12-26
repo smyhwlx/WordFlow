@@ -29,7 +29,6 @@ public partial class FloatingCardWindow : Window
     private readonly IDisposable? shortcutFaultConnection;
     private readonly WindowPlacementService? placementService;
     private readonly ThemeSettingsViewModel? themeSettings;
-    private readonly ThemeImageCache themeImageCache = new();
     private readonly DispatcherTimer? placementSaveTimer;
     private readonly IdleWakeController? idleWakeController;
     private readonly CancellationTokenSource lifetime = new();
@@ -41,7 +40,6 @@ public partial class FloatingCardWindow : Window
     private bool alwaysOnTopEnabled = true;
     private bool closing;
     private bool updatingThemeControls;
-    private string? appliedThemePath;
 
     public FloatingCardWindow() => InitializeComponent();
 
@@ -318,15 +316,10 @@ public partial class FloatingCardWindow : Window
 
     private void ApplyTheme(ImageTheme theme)
     {
-        string? nextPath = theme.IsDefault ? null : theme.ImagePath;
-        if (!string.Equals(appliedThemePath, nextPath, StringComparison.OrdinalIgnoreCase))
-        {
-            ImageBrush? brush = theme.IsDefault ? null : themeImageCache.Get(theme.ImagePath);
-            ThemeImageLayer.Background = brush;
-            SynonymsDrawer.ThemeBrush = brush;
-            ConfusablesDrawer.ThemeBrush = brush;
-            appliedThemePath = nextPath;
-        }
+        var brush = themeSettings?.PreviewBrush;
+        ThemeImageLayer.Background = brush;
+        SynonymsDrawer.ThemeBrush = brush;
+        ConfusablesDrawer.ThemeBrush = brush;
 
         updatingThemeControls = true;
         SkinControl.Visibility = theme.IsDefault ? Visibility.Collapsed : Visibility.Visible;

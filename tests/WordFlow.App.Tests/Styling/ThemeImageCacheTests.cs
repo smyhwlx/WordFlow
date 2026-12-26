@@ -25,7 +25,12 @@ public sealed class ThemeImageCacheTests
         Assert.Same(first, second);
         Assert.True(first.IsFrozen);
         Assert.True(((BitmapSource)first.ImageSource).IsFrozen);
-        Assert.Equal(Stretch.Fill, first.Stretch);
+        Assert.Equal(Stretch.UniformToFill, first.Stretch);
+        Assert.Equal(AlignmentX.Center, first.AlignmentX);
+        Assert.Equal(AlignmentY.Center, first.AlignmentY);
+        var whole = cache.Get(path, showWhole: true);
+        Assert.Equal(Stretch.Uniform, whole.Stretch);
+        Assert.Same(first.ImageSource, whole.ImageSource);
         Assert.Equal(1, decodes);
     }
 
