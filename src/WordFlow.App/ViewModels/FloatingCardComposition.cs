@@ -41,8 +41,8 @@ public static class FloatingCardComposition
             "近义辨析", "暂无可靠近义词",
             async (wordId, ct) => MapSynonyms(await getSynonyms.HandleAsync(new(wordId), ct)), actionHost, usesSenseGroups: true);
         var confusables = new RelationDrawerViewModel(
-            "形近易混", "暂无可靠易混词",
-            async (wordId, ct) => MapConfusables(await getConfusables.HandleAsync(new(wordId), ct)), actionHost);
+            "形近易混", "词池中暂无形近词",
+            async (wordId, ct) => MapConfusables(await getConfusables.HandleAsync(new(wordId, SpellingOnly: true), ct)), actionHost);
         return new(operations, synonyms, confusables, shortcutLabels, actionHost,
             pronunciation: pronunciation, planProvider: dailyPlanSettings is null ? null : () => dailyPlanSettings.Plan,
             dataChanges: dataChanges,

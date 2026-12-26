@@ -199,6 +199,9 @@ public sealed class VocabularySuggestionTests : IDisposable
         public Task<ExhaustionProbe> ProbeMisspellingsEndAsync(Guid targetWordId, int offset, string snapshotId, CancellationToken ct) =>
             Task.FromResult(new ExhaustionProbe(true, snapshotId));
 
+        public Task<IReadOnlySet<Guid>> GetSuppressedSpellingsAsync(Guid sourceWordId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlySet<Guid>>(new HashSet<Guid>());
+
         public Task SetOverrideAsync(UserRelationOverride relationOverride, CancellationToken ct) => Task.CompletedTask;
     }
 

@@ -12,6 +12,21 @@ public sealed class SqliteVocabularyRepository : IVocabularyRepository
     public SqliteVocabularyRepository(SqliteConnectionFactory factory) =>
         this.factory = factory ?? throw new ArgumentNullException(nameof(factory));
 
+    // Load the drawer fields once, avoiding a separate connection per match.
+    public Task<IReadOnlyList<VocabularyWord>> GetSpellingPoolAsync(CancellationToken ct) =>
+        SqliteStorageBoundary.TranslateAsync<IReadOnlyList<VocabularyWord>>(async () =>
+        {
+            await using var connection = await factory.OpenVocabularyAsync(ct).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT stable_id, word, phonetic, translation_zh_cn FROM vocabulary";
+            var words = new List<VocabularyWord>();
+            await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            while (await reader.ReadAsync(ct).ConfigureAwait(false))
+                words.Add(new VocabularyWord(ParseId(reader.GetString(0)), reader.GetString(1), null,
+                    Phonetic: reader.GetString(2), Chinese: reader.GetString(3)));
+            return words;
+        });
+
     public Task<Page<VocabularyWord>> GetWordsAsync(PageRequest page, CancellationToken ct) =>
         SqliteStorageBoundary.TranslateAsync(() => GetWordsCoreAsync(page, ct));
 

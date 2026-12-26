@@ -70,5 +70,7 @@ public interface IRelationRepository
 
     Task<ExhaustionProbe> ProbeMisspellingsEndAsync(Guid targetWordId, int offset, string snapshotId, CancellationToken ct);
 
+    Task<IReadOnlySet<Guid>> GetSuppressedSpellingsAsync(Guid sourceWordId, CancellationToken ct);
+
     Task SetOverrideAsync(UserRelationOverride relationOverride, CancellationToken ct);
 }

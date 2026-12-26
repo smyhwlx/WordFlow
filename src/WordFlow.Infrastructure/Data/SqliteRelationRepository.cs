@@ -128,6 +128,23 @@ public sealed class SqliteRelationRepository : IRelationRepository
         return new(page.Items.Count == 0, page.SnapshotId!);
     }
 
+    public Task<IReadOnlySet<Guid>> GetSuppressedSpellingsAsync(Guid sourceWordId, CancellationToken ct) =>
+        SqliteStorageBoundary.TranslateAsync<IReadOnlySet<Guid>>(async () =>
+        {
+            await using var connection = await factory.OpenUserAsync(ct).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = """
+                SELECT target_word_id FROM user_word_relation
+                WHERE source_word_id=$source AND relation_type=$kind AND is_enabled=0
+                """;
+            command.Parameters.AddWithValue("$source", sourceWordId.ToString("D"));
+            command.Parameters.AddWithValue("$kind", RelationKinds.SpellingSimilar);
+            var ids = new HashSet<Guid>();
+            await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            while (await reader.ReadAsync(ct).ConfigureAwait(false)) ids.Add(ParseId(reader.GetString(0)));
+            return ids;
+        });
+
     public Task SetOverrideAsync(UserRelationOverride relationOverride, CancellationToken ct) =>
         SqliteStorageBoundary.TranslateAsync(() => SetOverrideCoreAsync(relationOverride, ct));
 

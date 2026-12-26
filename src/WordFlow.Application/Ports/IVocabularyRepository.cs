@@ -37,6 +37,12 @@ public sealed record VocabularySense(string SenseId, Guid WordId, string Definit
 
 public interface IVocabularyRepository
 {
+    async Task<IReadOnlyList<VocabularyWord>> GetSpellingPoolAsync(CancellationToken ct)
+    {
+        var words = await PagedReads.AllAsync<VocabularyWord>(GetWordsAsync, ProbeWordsEndAsync, ct).ConfigureAwait(false);
+        return words.Where(w => w.IsLearningHeadword).ToArray();
+    }
+
     Task<Page<VocabularyWord>> GetWordsAsync(PageRequest page, CancellationToken ct);
 
     Task<ExhaustionProbe> ProbeWordsEndAsync(int offset, string snapshotId, CancellationToken ct);

@@ -31,6 +31,7 @@ public sealed class RelationItemViewModel
     public string Phonetic => Data.Phonetic;
     public string Chinese => Data.Chinese;
     public string Contrast => string.IsNullOrWhiteSpace(Data.Contrast) ? "暂无离线辨析说明" : Data.Contrast;
+    public bool HasCollocation => !string.IsNullOrWhiteSpace(Data.Collocation);
     public string Collocation => string.IsNullOrWhiteSpace(Data.Collocation) ? "暂无离线搭配" : Data.Collocation;
     public string Badge => Data.Badge;
     public string TargetSenseId => Data.TargetSenseId;

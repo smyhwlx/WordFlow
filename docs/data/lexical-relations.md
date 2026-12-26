@@ -10,6 +10,37 @@ WordFlow builds `relations.sqlite3` during development from the verified vocabul
 - Misspellings are directional mappings from invalid spelling text to a valid stable entry ID. Invalid spellings are not vocabulary entries.
 - Personal relations belong in the user database; the immutable base relation database declares the supported `personal_confusable` kind but does not manufacture user data.
 
+## Floating card spelling lookup
+
+The spelling drawer uses the currently bound shortcut. It calls `GetConfusables` in
+`SpellingOnly` mode. The lookup computes neighbors over the immutable learning
+headwords, without publishing new relations or reading the limited build-time
+`algorithmic_candidate` table. It caches the vocabulary in memory and calculates
+one row of the graph when a card is queried. The control center also retains other
+relation types and spelling corrections.
+
+- Compare the entire pool case-insensitively. Each pair has the same score in both
+  directions. An explicit user suppression is directional. No top-k cutoff is used.
+  Five rows describe the viewport, and the search box covers all rows.
+- Prioritize letter transpositions, repeated letters, single edits and letter moves.
+  Compare remaining pairs using optimal string alignment distance, letters retained
+  in order, matching ends and relative length. Discount shared common endings.
+  Long shared blocks allow a different beginning or ending. Short strings of one
+  letter are excluded from computed matches. Two-letter pairs require a swap.
+- The display font only breaks close ties. The lowercase pairs in `GlyphBonus`
+  are derived from Bahnschrift Regular 56 px masks, aligned by baseline and
+  centered by mask width. Ink overlap is twice the sum of pixelwise minimum
+  intensities divided by total ink in both masks, rounded to three decimals.
+  Scores are heuristics, not probabilities. A real learning entry is required
+  for every result. Reviewed spelling pairs retain their notes and collocations
+  without a ranking bonus. Other rows describe the actual letter change.
+- One-edit comparisons across lengths follow the motivation in
+  [Yarkoni, Balota and Yap (2008)](https://doi.org/10.3758/PBR.15.5.971).
+  [Letter position research](https://doi.org/10.1371/journal.pone.0298351)
+  and [visual similarity experiments](https://pubmed.ncbi.nlm.nih.gov/27873186/)
+  motivate treating swaps and glyph similarity separately. The thresholds and
+  ranking are specific to WordFlow.
+
 ## Reproducible build
 
 ```powershell

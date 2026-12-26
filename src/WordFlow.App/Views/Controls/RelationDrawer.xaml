@@ -5,6 +5,13 @@
              Focusable="False" UseLayoutRounding="True" ClipToBounds="True"
              KeyboardNavigation.TabNavigation="Cycle">
     <UserControl.Resources>
+        <Style x:Key="CollocationLine" TargetType="TextBlock">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasCollocation}" Value="False">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
         <Style x:Key="RelationListItemStyle" TargetType="ListBoxItem">
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="0"/>
             <Setter Property="Margin" Value="0,0,0,6"/><Setter Property="Background" Value="Transparent"/>
@@ -24,13 +31,13 @@
                         <TextBlock Text="{Binding Chinese}" Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap"/>
                         <StackPanel x:Name="FullEvidence">
                             <TextBlock Text="{Binding Contrast}" Margin="0,2,0,0" FontSize="11" Foreground="{StaticResource Brush.InkMuted}" TextWrapping="Wrap"/>
-                            <TextBlock Text="{Binding Collocation, StringFormat=搭配 · {0}}" Margin="0,2,0,0" FontSize="11" Foreground="{StaticResource Brush.InkMuted}" TextWrapping="Wrap"/>
+                            <TextBlock Style="{StaticResource CollocationLine}" Text="{Binding Collocation, StringFormat=搭配 · {0}}" Margin="0,2,0,0" FontSize="11" Foreground="{StaticResource Brush.InkMuted}" TextWrapping="Wrap"/>
                         </StackPanel>
                         <Expander x:Name="CompactEvidence" Header="辨析与搭配" Visibility="Collapsed" FontSize="11"
                                   AutomationProperties.Name="展开辨析与搭配">
                             <StackPanel>
                                 <TextBlock Text="{Binding Contrast}" TextWrapping="Wrap"/>
-                                <TextBlock Text="{Binding Collocation, StringFormat=搭配 · {0}}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                <TextBlock Style="{StaticResource CollocationLine}" Text="{Binding Collocation, StringFormat=搭配 · {0}}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Expander>
                     </StackPanel>
@@ -93,7 +100,7 @@
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="176"/></Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="{Binding Title}" FontSize="{StaticResource Type.Title}" FontWeight="SemiBold" />
-                    <TextBlock Text="完整离线结果 · 五项后内部滚动" Margin="0,2,0,0" FontSize="{StaticResource Type.Caption}" Foreground="{StaticResource Brush.InkMuted}">
+                    <TextBlock Text="{Binding AllItems.Count, StringFormat=共 {0} 条 · 可滚动查看}" Margin="0,2,0,0" FontSize="{StaticResource Type.Caption}" Foreground="{StaticResource Brush.InkMuted}">
                         <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding IsCompact, RelativeSource={RelativeSource AncestorType={x:Type local:RelationDrawer}}}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                     </TextBlock>
                 </StackPanel>

@@ -7,6 +7,90 @@ namespace WordFlow.Application.Tests.Relations;
 public sealed class RelationUseCaseTests
 {
     [Fact]
+    public async Task Spelling_drawer_searches_the_whole_pool_in_both_directions_without_a_degree_cap()
+    {
+        var words = new[] { "form", "farm", "foam", "fork", "fort", "firm", "from", "table", "norm", "Form" }
+            .Select((word, i) => Word(i + 1, word)).Append(Word(15, "forms") with { IsLearningHeadword = false }).ToArray();
+        var repository = new FakeRelations([new(Id(1), Id(8), RelationKinds.TopicConfusable, RelationDirection.Forward)],
+            [new("foorm", Id(1))]);
+        var query = new GetConfusables(repository, new FakeVocabulary(words, []), TimeProvider.System);
+        var matches = await Spellings(query, 1);
+        Assert.Equal("from", matches[0].Spelling);
+        Assert.Equal(7, matches.Count);
+        Assert.All(matches, m => Assert.Equal(RelationKinds.SpellingSimilar, m.RelationType));
+        Assert.DoesNotContain(matches, m => m.WordId == Id(1) || m.WordId == Id(10) || m.WordId == Id(15));
+        Assert.Contains(matches, m => m.Spelling == "foam");
+        Assert.Contains(matches, m => m.Spelling == "fort");
+        Assert.Contains(await Spellings(query, 7), m => m.Spelling == "form");
+    }
+
+    [Theory]
+    [InlineData("desert", "dessert", "deserve", "desertion")]
+    [InlineData("quite", "quiet", "quote", "quilt")]
+    [InlineData("affect", "effect", "affected", "affection")]
+    [InlineData("lose", "loose", "love", "sole")]
+    [InlineData("later", "latter", "layer", "lateral")]
+    [InlineData("conversation", "conservation", "conversational", "conversion")]
+    [InlineData("form", "from", "farm", "formal")]
+    [InlineData("adapt", "adept", "adopt", "adaptive")]
+    public async Task Ranks_by_shape_even_when_a_more_distant_word_has_reviewed_notes(
+        string source, string first, string second, string third)
+    {
+        var words = new[] { Word(1, source), Word(2, first), Word(3, second), Word(4, third) };
+        var relations = new FakeRelations([new(Id(1), Id(4), RelationKinds.SpellingSimilar,
+            RelationDirection.Bidirectional, Contrast: "原有辨析")]);
+        foreach (var pool in new[] { words, words.Reverse().ToArray() })
+        {
+            var query = new GetConfusables(relations, new FakeVocabulary(pool, []), TimeProvider.System);
+            var matches = await Spellings(query, 1);
+            Assert.Equal(new[] { first, second, third }, matches.Select(m => m.Spelling));
+            Assert.Equal("原有辨析", matches[2].Contrast);
+        }
+    }
+
+    [Theory]
+    [InlineData("sensible", "sensitive")]
+    [InlineData("eliminate", "illuminate")]
+    [InlineData("adapt", "adopt")]
+    [InlineData("quite", "quiet")]
+    [InlineData("desert", "dessert")]
+    [InlineData("affect", "effect")]
+    [InlineData("later", "latter")]
+    [InlineData("angle", "angel")]
+    [InlineData("form", "from")]
+    [InlineData("trial", "trail")]
+    [InlineData("accept", "except")]
+    [InlineData("personal", "personnel")]
+    [InlineData("conserve", "converse")]
+    [InlineData("corporate", "correlate")]
+    [InlineData("broad", "board")]
+    public async Task Finds_visual_neighbors_even_without_reviewed_edges(string a, string b)
+    {
+        var query = new GetConfusables(new FakeRelations([]), new FakeVocabulary([Word(1, a), Word(2, b)], []), TimeProvider.System);
+        Assert.Equal(b, Assert.Single(await Spellings(query, 1)).Spelling);
+        Assert.Equal(a, Assert.Single(await Spellings(query, 2)).Spelling);
+    }
+
+    [Fact]
+    public async Task Honors_suppression_and_does_not_pad_with_generic_suffixes_or_invalid_spellings()
+    {
+        var words = new[] { Word(1, "station"), Word(2, "stating"), Word(3, "function"), Word(4, "statue"),
+            Word(5, "situation") with { IsLearningHeadword = false }, Word(6, "stations") };
+        var repository = new FakeRelations([new(Id(1), Id(6), RelationKinds.SpellingSimilar,
+            RelationDirection.Bidirectional, Contrast: "辨析")], [new("staion", Id(1))]);
+        var query = new GetConfusables(repository, new FakeVocabulary(words, []), TimeProvider.System);
+        Assert.Contains(await Spellings(query, 1), x => x.Spelling == "stating");
+        await repository.SetOverrideAsync(new(Id(1), Id(2), RelationKinds.SpellingSimilar, false), default);
+        var results = await Spellings(query, 1);
+        Assert.Equal("辨析", Assert.Single(results, x => x.Spelling == "stations").Contrast);
+        Assert.DoesNotContain(results, x => x.WordId is null || x.WordId == Id(2) || x.WordId == Id(3) || x.WordId == Id(5));
+        Assert.Contains(await Spellings(query, 2), x => x.Spelling == "station");
+    }
+
+    private static async Task<IReadOnlyList<ConfusableItem>> Spellings(GetConfusables query, int id) =>
+        Assert.IsType<Success<IReadOnlyList<ConfusableItem>>>(await query.HandleAsync(new(Id(id), SpellingOnly: true), default)).Value;
+
+    [Fact]
     public async Task No_relations_returns_a_successful_empty_result()
     {
         var source = Word(1, "plain");
@@ -215,6 +299,9 @@ public sealed class RelationUseCaseTests
         private readonly WordRelation[] corpus = builtIn.ToArray();
         private readonly MisspellingRelation[] corrections = misspellings?.ToArray() ?? [];
         public List<UserRelationOverride> Overrides { get; } = [];
+        public Task<IReadOnlySet<Guid>> GetSuppressedSpellingsAsync(Guid sourceWordId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlySet<Guid>>(Overrides.Where(x => x.SourceWordId == sourceWordId &&
+                x.RelationType == RelationKinds.SpellingSimilar && !x.IsEnabled).Select(x => x.TargetWordId).ToHashSet());
 
         public Task<Page<WordRelation>> GetRelationsAsync(Guid sourceWordId, PageRequest page, CancellationToken ct)
         {
@@ -278,6 +365,9 @@ public sealed class RelationUseCaseTests
         public Task<Page<MisspellingRelation>> GetMisspellingsAsync(Guid targetWordId, PageRequest page, CancellationToken ct) => Task.FromResult(new Page<MisspellingRelation>([], 0, false, "misspellings:v1"));
         public Task<ExhaustionProbe> ProbeRelationsEndAsync(Guid sourceWordId, int offset, string snapshotId, CancellationToken ct) => Task.FromResult(new ExhaustionProbe(offset >= rows.Length, "fault:v1"));
         public Task<ExhaustionProbe> ProbeMisspellingsEndAsync(Guid targetWordId, int offset, string snapshotId, CancellationToken ct) => Task.FromResult(new ExhaustionProbe(true, "misspellings:v1"));
+        public Task<IReadOnlySet<Guid>> GetSuppressedSpellingsAsync(Guid sourceWordId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlySet<Guid>>(new HashSet<Guid>());
+
         public Task SetOverrideAsync(UserRelationOverride relationOverride, CancellationToken ct) => Task.CompletedTask;
     }
 }

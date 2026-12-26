@@ -1,4 +1,6 @@
 using Microsoft.Data.Sqlite;
+using WordFlow.Application;
+using WordFlow.Application.Relations;
 using WordFlow.Application.Ports;
 using WordFlow.Infrastructure.Data;
 
@@ -34,6 +36,39 @@ public sealed class RepositoryContractTests : IDisposable
         Assert.All(senses.Items, sense => Assert.Contains(sense.PartOfSpeech, new[] { "n", "v", "a", "r", "s" }));
         Assert.Throws<ArgumentOutOfRangeException>(() => new PageRequest(-1, 10));
         Assert.Throws<ArgumentOutOfRangeException>(() => new PageRequest(0, 0));
+    }
+
+    [Fact]
+    public async Task Spelling_drawer_ranks_real_pool_neighbors_and_reloads_directional_overrides()
+    {
+        var factory = Factory(CopyArtifact("vocabulary.sqlite3"), CopyArtifact("relations.sqlite3"));
+        await new MigrationRunner(factory).MigrateAsync(default);
+        var relations = new SqliteRelationRepository(factory);
+        var vocabulary = new SqliteVocabularyRepository(factory);
+        var query = new GetConfusables(relations, vocabulary, TimeProvider.System);
+        var words = (await vocabulary.GetSpellingPoolAsync(default)).ToDictionary(w => w.Lemma);
+        async Task<IReadOnlyList<ConfusableItem>> Find(string word) =>
+            Assert.IsType<Success<IReadOnlyList<ConfusableItem>>>(
+                await query.HandleAsync(new(words[word].WordId, SpellingOnly: true), default)).Value;
+
+        var neighbors = await Find("form");
+        Assert.True(neighbors.Count > 5);
+        Assert.Equal("from", neighbors[0].Spelling);
+        Assert.Equal(neighbors.Count, neighbors.Select(n => n.WordId).Distinct().Count());
+        Assert.All(neighbors, n =>
+        {
+            Assert.Equal(words[n.Spelling].WordId, n.WordId);
+            Assert.NotEmpty(n.Chinese);
+            Assert.NotEqual("form", n.Spelling);
+        });
+        foreach (var n in neighbors) Assert.Contains(await Find(n.Spelling), m => m.Spelling == "form");
+        Assert.Equal("quiet", (await Find("quite"))[0].Spelling);
+        Assert.Equal("dessert", (await Find("desert"))[0].Spelling);
+        Assert.Equal("effect", (await Find("affect"))[0].Spelling);
+        Assert.Contains(await Find("stimulate"), n => n.Spelling == "stipulate" && n.Collocation.Length > 0);
+        await relations.SetOverrideAsync(new(words["form"].WordId, words["from"].WordId, RelationKinds.SpellingSimilar, false), default);
+        Assert.DoesNotContain(await Find("form"), n => n.Spelling == "from");
+        Assert.Contains(await Find("from"), n => n.Spelling == "form");
     }
 
     [Fact]

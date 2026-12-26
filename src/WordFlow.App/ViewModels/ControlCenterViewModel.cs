@@ -222,7 +222,7 @@ public sealed class ControlCenterViewModel : INotifyPropertyChanged, IDisposable
             if (result is Success<IReadOnlyList<ConfusableItem>> success)
             {
                 foreach (var item in success.Value) ConfusableResults.Add(new ConfusableRow(item));
-                ConfusableStatus = success.Value.Count == 0 ? "暂无可靠易混词" : $"{word.Lemma} · {success.Value.Count} 条已验证关系";
+                ConfusableStatus = success.Value.Count == 0 ? "暂无可靠易混词" : $"{word.Lemma} · {success.Value.Count} 条易混关系";
             }
             else ConfusableStatus = result switch { StorageFailure<IReadOnlyList<ConfusableItem>> failure => failure.Message, NotFound<IReadOnlyList<ConfusableItem>> missing => missing.Message, _ => "无法读取易混关系" };
         });
