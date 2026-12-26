@@ -29,6 +29,7 @@ public sealed class ControlCenterViewModel : INotifyPropertyChanged, IDisposable
     private IReadOnlyList<VocabularyWord>? vocabularyCache;
     private Task<IReadOnlyList<VocabularyWord>>? vocabularyLoad;
     private int reviewedToday;
+    private int? queueTotal;
     private int slashedTotal;
     private bool loading;
     private string vocabularyQuery = "";
@@ -59,7 +60,8 @@ public sealed class ControlCenterViewModel : INotifyPropertyChanged, IDisposable
         IDailyQueueStore? dailyQueueStore = null,
         TimeProvider? clock = null,
         bool alwaysOnTopEnabled = true,
-        LearningDataChangeNotifier? dataChanges = null)
+        LearningDataChangeNotifier? dataChanges = null,
+        DifficultWords? difficultWords = null)
     {
         DailyPlan = dailyPlan ?? throw new ArgumentNullException(nameof(dailyPlan));
         Shortcuts = shortcuts ?? throw new ArgumentNullException(nameof(shortcuts));
@@ -70,6 +72,8 @@ public sealed class ControlCenterViewModel : INotifyPropertyChanged, IDisposable
         this.clock = clock ?? TimeProvider.System;
         this.vocabulary = vocabulary;
         this.getConfusables = getConfusables;
+        if (difficultWords is not null && getConfusables is not null)
+            Difficult = new DifficultWordsViewModel(difficultWords, getConfusables, shortcuts.Labels, pronunciation);
         this.learningStore = learningStore;
         this.restoreSlashedWords = restoreSlashedWords;
         this.alwaysOnTopEnabled = alwaysOnTopEnabled;
@@ -82,6 +86,7 @@ public sealed class ControlCenterViewModel : INotifyPropertyChanged, IDisposable
     public ShortcutSettingsViewModel Shortcuts { get; }
     public PronunciationSettingsViewModel Pronunciation { get; }
     public ThemeSettingsViewModel Theme { get; }
+    public DifficultWordsViewModel? Difficult { get; }
     public LearningHistoryViewModel? LearningHistory { get; }
     public ObservableCollection<VocabularyWord> VocabularyResults { get; } = [];
     public ObservableCollection<ConfusableRow> ConfusableResults { get; } = [];
@@ -92,7 +97,7 @@ public sealed class ControlCenterViewModel : INotifyPropertyChanged, IDisposable
 
     public int ReviewedToday { get => reviewedToday; private set => Set(ref reviewedToday, value); }
     public int SlashedTotal { get => slashedTotal; private set => Set(ref slashedTotal, value); }
-    public int DailyTarget => DailyPlan.NewLimit + DailyPlan.SoftReviewLimit;
+    public int DailyTarget => queueTotal ?? DailyPlan.NewLimit + DailyPlan.SoftReviewLimit;
     public int RemainingToday => Math.Max(0, DailyTarget - ReviewedToday);
     public double ProgressRatio => DailyTarget == 0 ? 0 : Math.Clamp((double)ReviewedToday / DailyTarget, 0, 1);
     public int EstimatedMinutes => Math.Max(0, (int)Math.Ceiling(RemainingToday * 0.35));
@@ -168,6 +173,8 @@ public sealed class ControlCenterViewModel : INotifyPropertyChanged, IDisposable
             }
             Publish(() =>
             {
+                queueTotal = snapshot.QueueTotal;
+                Raise(nameof(DailyTarget));
                 ReviewedToday = snapshot.ReviewedToday;
                 SlashedTotal = snapshot.SlashedTotal;
                 SevenDayTrend.Clear();

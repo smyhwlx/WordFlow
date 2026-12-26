@@ -51,17 +51,25 @@ public sealed class SqliteLearningStore : ILearningStore, ILearningProgressReade
             await using var connection = await factory.OpenUserAsync(ct).ConfigureAwait(false);
             await using var reviewed = connection.CreateCommand();
             reviewed.CommandText = """
-                SELECT COUNT(*)
-                FROM daily_queue_items q
-                INNER JOIN daily_sessions s ON s.local_day=q.local_day
-                WHERE q.local_day=$day AND q.status IN ('Completed','Slashed')
+                SELECT COUNT(CASE WHEN q.status IN ('Completed','Slashed') THEN 1 END),
+                       CASE WHEN COUNT(s.local_day)>0 THEN COUNT(q.item_id) END
+                FROM daily_sessions s
+                LEFT JOIN daily_queue_items q ON q.local_day=s.local_day
+                WHERE s.local_day=$day
                 """;
             reviewed.Parameters.AddWithValue("$day", day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-            var reviewedToday = Convert.ToInt32(await reviewed.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture);
+            int reviewedToday;
+            int? queueTotal;
+            await using (var reader = await reviewed.ExecuteReaderAsync(ct).ConfigureAwait(false))
+            {
+                await reader.ReadAsync(ct).ConfigureAwait(false);
+                reviewedToday = reader.GetInt32(0);
+                queueTotal = reader.IsDBNull(1) ? null : reader.GetInt32(1);
+            }
             await using var slashed = connection.CreateCommand();
             slashed.CommandText = "SELECT COUNT(*) FROM card_state WHERE is_slashed=1";
             var slashedTotal = Convert.ToInt32(await slashed.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture);
-            return new DailyLearningStatistics(reviewedToday, slashedTotal);
+            return new DailyLearningStatistics(reviewedToday, slashedTotal, queueTotal);
         });
 
     private async Task<CommitResult> ApplyCoreAsync(LearningCommand command, CancellationToken ct)

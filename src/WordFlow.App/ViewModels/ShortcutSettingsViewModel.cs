@@ -51,6 +51,15 @@ public sealed class ShortcutSettingsViewModel : INotifyPropertyChanged, IDisposa
 
     public ReadOnlyObservableCollection<ShortcutBindingItemViewModel> Items { get; }
     public ShortcutLabelMap Labels { get; }
+
+    internal ShortcutAction? MatchFocused(ShortcutChord chord)
+    {
+        foreach (var (action, binding) in service.Bindings)
+            if (binding.IsEnabled && binding.Scope == ShortcutScope.Focused && binding.Chord == chord)
+                return action;
+        return null;
+    }
+
     public string? ResetConflictReason
     {
         get => resetConflictReason;

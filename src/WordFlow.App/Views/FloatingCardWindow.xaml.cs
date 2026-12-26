@@ -284,8 +284,10 @@ public partial class FloatingCardWindow : Window
         var key = args.Key == Key.System ? args.SystemKey : args.Key;
         args.Handled = focusedShortcuts.TryInvoke(WpfShortcutChordCapture.FromKey(key, Keyboard.Modifiers));
     }
+    internal Func<ShortcutAction, bool>? PracticeShortcut { get; set; }
     private void OnShortcutActionInvoked(object? sender, ShortcutAction action)
     {
+        if (PracticeShortcut?.Invoke(action) == true) return;
         if (viewModel is not null && !viewModel.IsPaused) Track(viewModel.HandleShortcutAsync(action, lifetime.Token));
     }
     private void OnActionRequested(object? sender, RelationActionRequestedEventArgs args) => RelationActionRequested?.Invoke(this, args);

@@ -21,7 +21,7 @@ public sealed class SqliteDailyQueueStoreTests : IDisposable
         var factory = await CreateMigratedFactoryAsync(Database("schema.db"));
         await using var connection = await factory.OpenUserAsync(default);
 
-        Assert.Equal(3L, await ScalarAsync(connection, "SELECT MAX(version) FROM schema_version"));
+        Assert.Equal(4L, await ScalarAsync(connection, "SELECT MAX(version) FROM schema_version"));
         var tables = await StringsAsync(connection,
             "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('daily_sessions','daily_queue_items')");
         Assert.Equal(new[] { "daily_queue_items", "daily_sessions" }, tables.Order());
@@ -223,6 +223,9 @@ public sealed class SqliteDailyQueueStoreTests : IDisposable
         await learning.ApplyQueuedAsync(new LearningCommand(Id(601), again, CardProjection.InitialRevision),
             snapshot.Items[0].ItemId, DailyQueueItemStatus.Completed, default);
 
+        var before = await learning.GetDailyStatisticsAsync(Today, default);
+        Assert.Equal(1, before.ReviewedToday);
+        Assert.Equal(1, before.QueueTotal);
         await queue.EnsureDueRelearningAsync(Today, Now.AddMinutes(9), default);
         Assert.Null(await queue.GetNextPendingAsync(Today, Now.AddMinutes(9), default));
         await queue.EnsureDueRelearningAsync(Today, Now.AddMinutes(11), default);
@@ -230,7 +233,91 @@ public sealed class SqliteDailyQueueStoreTests : IDisposable
 
         var restored = await queue.GetOrCreateAsync(Seed(Today, 99, 99), default);
         Assert.Null(restored.CompletedAt);
+        var after = await learning.GetDailyStatisticsAsync(Today, default);
+        Assert.Equal(1, after.ReviewedToday);
+        Assert.Equal(2, after.QueueTotal);
         Assert.Single(restored.Items, x => x.Kind == DailyQueueItemKind.Relearning && x.Status == DailyQueueItemStatus.Pending);
+    }
+
+    [Fact]
+    public async Task Third_failure_does_not_get_requeued_or_wake_the_card_during_protection()
+    {
+        var factory = await CreateMigratedFactoryAsync(Database("protected.db"));
+        var queue = new SqliteDailyQueueStore(factory);
+        var learning = new SqliteLearningStore(factory);
+        var practice = new SqliteDifficultWordStore(factory);
+        await queue.GetOrCreateAsync(Seed(Today, 0, 1, reviews: [Id(1)]), default);
+        var card = new CardState(Id(1), null, Now);
+        var revision = CardProjection.InitialRevision;
+        for (int i = 0; i < 3; i++)
+        {
+            var instant = Now.AddMinutes(11 * i);
+            await queue.EnsureDueRelearningAsync(Today, instant, default);
+            var pending = await queue.GetNextPendingAsync(Today, instant, default);
+            Assert.NotNull(pending);
+            var again = new LearningActions(new Fsrs6Scheduler(), new FixedTimeProvider(instant))
+                .Review(Id(501 + i), card, Rating.Again);
+            await learning.ApplyQueuedAsync(new LearningCommand(Id(601 + i), again, revision),
+                pending.ItemId, DailyQueueItemStatus.Completed, default);
+            card = again.After;
+            revision = again.EventId;
+        }
+        var now = Now.AddHours(1);
+        Assert.NotNull(card.HardWordProtectedUntil);
+        Assert.Equal(card.HardWordProtectedUntil, await queue.GetNextRelearningDueAsync(Today, now, default));
+        await queue.EnsureDueRelearningAsync(Today, now, default);
+        Assert.Null(await queue.GetNextPendingAsync(Today, now, default));
+        Assert.False(await practice.PracticeAsync(card.Id, Rating.Good, now, Now, default));
+        Assert.Equal(3, (await queue.GetAsync(Today, default))!.Items.Count);
+        // A pending row left behind by an older version must also be skipped.
+        await using var connection = await factory.OpenUserAsync(default);
+        await ExecuteAsync(connection, $"INSERT INTO daily_queue_items VALUES ('{Id(940):D}','2026-08-13',99,'{Id(1):D}','Relearning','2026-08-13',NULL,'Pending',NULL,'2026-08-13T09:00:00.0000000Z',NULL)");
+        Assert.Null(await queue.GetNextPendingAsync(Today, now, default));
+        Assert.NotNull(await queue.GetNextPendingAsync(Today, card.HardWordProtectedUntil.Value, default));
+    }
+
+    [Fact]
+    public async Task Extra_practice_survives_restart_without_writing_formal_events_or_changing_due_dates()
+    {
+        var factory = await CreateMigratedFactoryAsync(Database("practice.db"));
+        var learning = new SqliteLearningStore(factory);
+        var practice = new SqliteDifficultWordStore(factory);
+        var card = new CardState(Id(1), null, Now);
+        var actions = new LearningActions(new Fsrs6Scheduler(), new FixedTimeProvider(Now));
+        var hard = actions.Review(Id(501), card, Rating.Hard);
+        await learning.ApplyAsync(new LearningCommand(Id(601), hard, CardProjection.InitialRevision), default);
+        Assert.False(await practice.PracticeAsync(Id(2), Rating.Again, Now, Now, default));
+        for (int i = 1; i <= 3; i++)
+            Assert.True(await practice.PracticeAsync(Id(1), Rating.Again, Now.AddMinutes(i), Now, default));
+        Assert.False(await practice.PracticeAsync(Id(1), Rating.Good, Now.AddHours(1), Now, default));
+        Assert.True(await practice.PracticeAsync(Id(1), Rating.Good, Now.AddDays(1), Now.AddDays(1), default));
+        var history = Assert.Single(await new SqliteDifficultWordStore(factory).ReadAsync(default));
+        Assert.Equal(4, history.Attempts.Count(a => a.Practice));
+        Assert.Equal(hard.After, await learning.GetCardAsync(Id(1), default));
+        await using var connection = await factory.OpenUserAsync(default);
+        Assert.Equal(1L, await ScalarAsync(connection, "SELECT COUNT(*) FROM review_event"));
+        Assert.Equal(0L, await ScalarAsync(connection, "SELECT COUNT(*) FROM daily_queue_items"));
+        var slash = new LearningActions(new Fsrs6Scheduler(), new FixedTimeProvider(Now.AddDays(2)))
+            .Slash(Id(502), hard.After);
+        await learning.ApplyAsync(new LearningCommand(Id(602), slash, hard.EventId), default);
+        Assert.Empty(await practice.ReadAsync(default));
+        Assert.False(await practice.PracticeAsync(Id(1), Rating.Good, Now.AddDays(3), Now.AddDays(3), default));
+    }
+
+    [Fact]
+    public async Task Undone_ratings_do_not_count_as_difficult_word_evidence()
+    {
+        var factory = await CreateMigratedFactoryAsync(Database("undo-difficult.db"));
+        var learning = new SqliteLearningStore(factory);
+        var card = new CardState(Id(1), null, Now);
+        var actions = new LearningActions(new Fsrs6Scheduler(), new FixedTimeProvider(Now));
+        var hard = actions.Review(Id(501), card, Rating.Hard);
+        var again = actions.Review(Id(502), hard.After, Rating.Again);
+        await learning.ApplyAsync(new LearningCommand(Id(601), hard, CardProjection.InitialRevision), default);
+        await learning.ApplyAsync(new LearningCommand(Id(602), again, hard.EventId), default);
+        await learning.UndoLatestAsync(new(Id(603), Id(503), Now.AddMinutes(10)), default);
+        var history = Assert.Single(await new SqliteDifficultWordStore(factory).ReadAsync(default));
+        Assert.Equal(Rating.Hard, Assert.Single(history.Attempts).Rating);
     }
 
     [Fact]

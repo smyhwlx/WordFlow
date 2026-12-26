@@ -202,7 +202,9 @@ public partial class App : System.Windows.Application
             services.GetRequiredService<IDailyQueueStore>(),
             services.GetRequiredService<TimeProvider>(),
             alwaysOnTopEnabled,
-            services.GetRequiredService<LearningDataChangeNotifier>());
+            services.GetRequiredService<LearningDataChangeNotifier>(),
+            services.GetRequiredService<DifficultWords>());
+        card.PracticeShortcut = action => controlCenter?.TryPracticeShortcut(action) == true;
         await controlCenterViewModel.LoadAsync(cancellationToken);
         controlCenter = new ControlCenterWindow(controlCenterViewModel);
         controlCenter.AlwaysOnTopChanged += (_, _) =>

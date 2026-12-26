@@ -116,13 +116,15 @@ public sealed class SqliteDailyQueueStore : IDailyQueueStore
     public Task<DailyQueueItem?> GetNextPendingAsync(DateOnly localDay, DateTimeOffset now, CancellationToken ct) =>
         SqliteStorageBoundary.TranslateAsync(async () =>
         {
-            _ = now;
             await using var connection = await factory.OpenUserAsync(ct).ConfigureAwait(false);
             await using var command = connection.CreateCommand();
+            command.Parameters.AddWithValue("$now", UtcText(now));
             command.CommandText = """
                 SELECT item_id,local_day,ordinal,card_id,kind,origin_day,source_item_id,status,completed_event_id,completed_at_utc
                 FROM daily_queue_items
                 WHERE local_day=$day AND status='Pending'
+                  AND NOT EXISTS (SELECT 1 FROM card_state c WHERE c.card_id=daily_queue_items.card_id
+                      AND (c.is_slashed=1 OR c.hard_word_protected_until_utc > $now))
                 ORDER BY CASE kind WHEN 'Relearning' THEN 0 WHEN 'Review' THEN 1 ELSE 2 END, ordinal
                 LIMIT 1
                 """;
@@ -141,14 +143,14 @@ public sealed class SqliteDailyQueueStore : IDailyQueueStore
             await using var connection = await factory.OpenUserAsync(ct).ConfigureAwait(false);
             await using var command = connection.CreateCommand();
             command.CommandText = """
-                SELECT MIN(c.due_at_utc)
+                SELECT MIN(MAX(c.due_at_utc, COALESCE(c.hard_word_protected_until_utc, c.due_at_utc)))
                 FROM review_event r
                 JOIN daily_queue_items completed
                   ON completed.completed_event_id=r.event_id AND completed.local_day=$day
                 JOIN card_state c ON c.card_id=r.card_id
                 WHERE r.action='Again'
                   AND c.is_slashed=0
-                  AND c.due_at_utc > $now
+                  AND (c.due_at_utc > $now OR c.hard_word_protected_until_utc > $now)
                   AND NOT EXISTS (SELECT 1 FROM review_event undo WHERE undo.compensates_event_id=r.event_id)
                   AND NOT EXISTS (
                       SELECT 1 FROM daily_queue_items pending
@@ -181,6 +183,7 @@ public sealed class SqliteDailyQueueStore : IDailyQueueStore
                     WHERE r.action='Again'
                       AND c.is_slashed=0
                       AND c.due_at_utc <= $now
+                      AND (c.hard_word_protected_until_utc IS NULL OR c.hard_word_protected_until_utc <= $now)
                       AND NOT EXISTS (SELECT 1 FROM review_event undo WHERE undo.compensates_event_id=r.event_id)
                       AND NOT EXISTS (
                           SELECT 1 FROM daily_queue_items pending

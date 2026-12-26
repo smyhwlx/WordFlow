@@ -68,7 +68,7 @@ public interface ILearningStore
         CancellationToken ct);
 }
 
-public sealed record DailyLearningStatistics(int ReviewedToday, int SlashedTotal);
+public sealed record DailyLearningStatistics(int ReviewedToday, int SlashedTotal, int? QueueTotal = null);
 
 public interface ILearningProgressReader
 {

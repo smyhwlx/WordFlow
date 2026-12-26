@@ -26,6 +26,23 @@ public partial class ControlCenterWindow : Window
         DataContext = viewModel;
         viewModel.Theme.Feedback += ThemeFeedback;
         viewModel.PropertyChanged += ViewModelPropertyChanged;
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible) Dispatcher.InvokeAsync(RefreshDifficultIfVisible);
+        };
+        PreviewKeyDown += (_, args) =>
+        {
+            if (DifficultPage.IsVisible && viewModel.Difficult?.Practicing == true)
+            {
+                var key = args.Key == Key.System ? args.SystemKey : args.Key;
+                if (viewModel.Shortcuts.MatchFocused(WpfShortcutChordCapture.FromKey(key, Keyboard.Modifiers)) is { } action)
+                {
+                    args.Handled = true;
+                    if (!args.IsRepeat) DifficultPage.HandleShortcut(action);
+                }
+                else DifficultPage.HandlePracticeKey(args);
+            }
+        };
         ApplyWindowStateVisuals();
     }
 
@@ -33,7 +50,8 @@ public partial class ControlCenterWindow : Window
 
     public void OpenDashboard()
     {
-        SelectPage("Dashboard");
+        if (DashboardNav.IsChecked == true) SelectPage("Dashboard");
+        else DashboardNav.IsChecked = true;
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -41,6 +59,24 @@ public partial class ControlCenterWindow : Window
         base.OnSourceInitialized(e);
         windowSource = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
         windowSource?.AddHook(WindowMessageHook);
+    }
+
+    private void OpenDifficult_Click(object sender, RoutedEventArgs e) => DifficultNav.IsChecked = true;
+
+    private void RefreshDifficultIfVisible()
+    {
+        if (IsVisible && (DifficultPage.Visibility == Visibility.Visible || DashboardPage.Visibility == Visibility.Visible) && viewModel.Difficult is { } words)
+            _ = words.RefreshAsync();
+    }
+
+    internal bool TryPracticeShortcut(ShortcutAction action)
+    {
+        if (!DifficultPage.IsVisible) return false;
+        // A repeated key at the end of a round must not rate the next regular card.
+        if (viewModel.Difficult?.Practicing != true) return IsActive;
+        // Never let a practice keystroke grade the floating card behind this window.
+        if (IsActive && WindowState != WindowState.Minimized) DifficultPage.HandleShortcut(action);
+        return true;
     }
 
     private void Navigation_Click(object sender, RoutedEventArgs e)
@@ -56,6 +92,7 @@ public partial class ControlCenterWindow : Window
         DashboardPage.Visibility = page == "Dashboard" ? Visibility.Visible : Visibility.Collapsed;
         VocabularyPage.Visibility = page == "Vocabulary" ? Visibility.Visible : Visibility.Collapsed;
         ConfusablesPage.Visibility = page == "Confusables" ? Visibility.Visible : Visibility.Collapsed;
+        DifficultPage.Visibility = page == "Difficult" ? Visibility.Visible : Visibility.Collapsed;
         SlashedPage.Visibility = page == "Slashed" ? Visibility.Visible : Visibility.Collapsed;
         StatisticsPage.Visibility = page == "Statistics" ? Visibility.Visible : Visibility.Collapsed;
         SettingsPage.Visibility = page == "Settings" ? Visibility.Visible : Visibility.Collapsed;
@@ -64,6 +101,7 @@ public partial class ControlCenterWindow : Window
         {
             "Vocabulary" => ("词汇库", "搜索、筛选并查看本机 IELTS 词条"),
             "Confusables" => ("易混词", "按真实关系类型辨析形近、音近与同主题词"),
+            "Difficult" => ("困难词库", "根据你的学习记录自动整理，优先练习反复忘记的词"),
             "Slashed" => ("已斩词汇", "每页 100 条，保留历史并支持取消斩"),
             "Statistics" => ("学习统计", "从不可变学习事件读取真实进展"),
             "Settings" => ("设置", "学习、快捷键、悬浮卡、发音、数据与 FSRS"),
@@ -72,7 +110,8 @@ public partial class ControlCenterWindow : Window
         try
         {
             if (page is "Vocabulary" or "Confusables") _ = viewModel.PrepareVocabularyAsync();
-            if (page == "Slashed") await viewModel.LoadSlashedPageAsync();
+            if (page == "Difficult") RefreshDifficultIfVisible();
+            else if (page == "Slashed") await viewModel.LoadSlashedPageAsync();
             else if (page is "Dashboard" or "Statistics") await viewModel.RefreshProgressAsync();
         }
         catch (Exception ex) { ShowPageError(ex); }
@@ -157,7 +196,7 @@ public partial class ControlCenterWindow : Window
 
     private async void SaveDaily_Click(object sender, RoutedEventArgs e)
     {
-        try { await viewModel.SaveDailyPlanAsync(); DailyStatus.Text = "每日目标已保存，下一张学习卡将使用新目标。"; }
+        try { await viewModel.SaveDailyPlanAsync(); DailyStatus.Text = "每日目标已保存，下次生成每日计划时生效。"; }
         catch (Exception ex) { DailyStatus.Text = $"保存失败：{ex.Message}"; }
     }
 
@@ -330,6 +369,8 @@ public partial class ControlCenterWindow : Window
 
     private void ViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(ControlCenterViewModel.IsLoading) && !viewModel.IsLoading)
+            RefreshDifficultIfVisible();
         if (e.PropertyName == nameof(ControlCenterViewModel.AlwaysOnTopEnabled))
             AlwaysOnTopChanged?.Invoke(this, EventArgs.Empty);
     }

@@ -50,6 +50,8 @@ public static class ServiceRegistration
         services.AddSingleton<UndoLastAction>();
         services.AddSingleton<GetSynonyms>();
         services.AddSingleton<GetConfusables>();
+        services.AddSingleton<IDifficultWordStore, SqliteDifficultWordStore>();
+        services.AddSingleton<DifficultWords>();
         services.AddSingleton(shortcutDispatcher ?? new OwnerThreadShortcutDispatcher());
         services.AddSingleton<IShortcutService>(provider =>
             new GlobalShortcutService(provider.GetRequiredService<SqliteConnectionFactory>(),

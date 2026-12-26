@@ -34,6 +34,7 @@ public sealed class FloatingCardViewModel : INotifyPropertyChanged, IDisposable
     private readonly TimeProvider timeProvider;
     private NextCard? current;
     private int reviewedToday;
+    private int? queueTotal;
     private string? errorMessage;
     private string accessibleStatus = "准备学习";
     private bool isBusy;
@@ -121,7 +122,7 @@ public sealed class FloatingCardViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>Today's learning progress shown in the card header. Target comes from the daily plan.</summary>
     public int ReviewedToday { get => reviewedToday; private set => SetField(ref reviewedToday, value); }
-    public int DailyTarget => planProvider().NewLimit + planProvider().SoftReviewLimit;
+    public int DailyTarget => queueTotal ?? planProvider().NewLimit + planProvider().SoftReviewLimit;
     public double DailyProgressRatio => DailyTarget == 0 ? 0 : Math.Clamp((double)ReviewedToday / DailyTarget, 0, 1);
     public bool HasDailyProgress => DailyTarget > 0;
     public string DailyProgressText => DailyTarget == 0 ? "" : $"{ReviewedToday} / {DailyTarget}";
@@ -381,6 +382,8 @@ public sealed class FloatingCardViewModel : INotifyPropertyChanged, IDisposable
             var today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
             var statistics = await progressReader.GetDailyStatisticsAsync(today, ct);
             if (disposed) return;
+            queueTotal = statistics.QueueTotal;
+            OnPropertyChanged(nameof(DailyTarget));
             ReviewedToday = statistics.ReviewedToday;
             OnPropertyChanged(nameof(DailyProgressRatio));
             OnPropertyChanged(nameof(DailyProgressText));
