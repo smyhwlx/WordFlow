@@ -36,6 +36,9 @@ public sealed class ControlCenterLiveRefreshTests : IDisposable
             clock: new FixedTimeProvider(new DateTimeOffset(2026, 8, 22, 8, 0, 0, TimeSpan.Zero)),
             dataChanges: notifier);
         await viewModel.LoadAsync();
+        Assert.Equal(7, viewModel.SevenDayTrend.Count);
+        Assert.True(viewModel.SevenDayTrend[^1].IsToday);
+        Assert.All(viewModel.SevenDayTrend, point => Assert.Equal(0d, point.BarHeight));
 
         progress.Slashed = history.Slashed = 1;
         progress.Reviewed = 1;

@@ -9,8 +9,18 @@ using WordFlow.Domain.Learning;
 
 namespace WordFlow.App.ViewModels;
 
-public sealed record SlashedWordRow(Guid WordId, string Word, string Phonetic, string Chinese, DateTimeOffset? SlashedAt);
-public sealed record DailyTrendPoint(DateOnly Day, int Reviewed);
+public sealed record SlashedWordRow(Guid WordId, string Word, string Phonetic, string Chinese, DateTimeOffset? SlashedAt)
+{
+    public string LocalSlashedAt => SlashedAt?.ToLocalTime().ToString("yyyy/MM/dd HH:mm") ?? "—";
+}
+
+public sealed record DailyTrendPoint(DateOnly Day, int Reviewed)
+{
+    public int Peak { get; init; } = 1;
+    public bool IsToday { get; init; }
+    public string Label => IsToday ? "今天" : Day.ToString("MM/dd");
+    public double BarHeight => 56.0 * Reviewed / Peak;
+}
 
 public sealed class ControlCenterViewModel : INotifyPropertyChanged, IDisposable
 {
@@ -100,6 +110,7 @@ public sealed class ControlCenterViewModel : INotifyPropertyChanged, IDisposable
     public int DailyTarget => queueTotal ?? DailyPlan.NewLimit + DailyPlan.SoftReviewLimit;
     public int RemainingToday => Math.Max(0, DailyTarget - ReviewedToday);
     public double ProgressRatio => DailyTarget == 0 ? 0 : Math.Clamp((double)ReviewedToday / DailyTarget, 0, 1);
+    public string TodayHint => RemainingToday == 0 ? "当前任务已完成" : $"还剩 {RemainingToday} 次  ·  约 {EstimatedMinutes} 分钟";
     public int EstimatedMinutes => Math.Max(0, (int)Math.Ceiling(RemainingToday * 0.35));
     public bool IsLoading { get => loading; private set => Set(ref loading, value); }
     public string Version => Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "本地构建";
@@ -178,8 +189,10 @@ public sealed class ControlCenterViewModel : INotifyPropertyChanged, IDisposable
                 ReviewedToday = snapshot.ReviewedToday;
                 SlashedTotal = snapshot.SlashedTotal;
                 SevenDayTrend.Clear();
-                foreach (var point in trend) SevenDayTrend.Add(point);
-                Raise(nameof(RemainingToday)); Raise(nameof(ProgressRatio)); Raise(nameof(EstimatedMinutes));
+                var peak = Math.Max(1, trend.Max(point => point.Reviewed));
+                foreach (var point in trend)
+                    SevenDayTrend.Add(point with { Peak = peak, IsToday = point.Day == today });
+                Raise(nameof(RemainingToday)); Raise(nameof(ProgressRatio)); Raise(nameof(EstimatedMinutes)); Raise(nameof(TodayHint));
             });
             await historyLoad.ConfigureAwait(false);
         }
@@ -205,6 +218,9 @@ public sealed class ControlCenterViewModel : INotifyPropertyChanged, IDisposable
         var all = await GetVocabularyAsync(ct).ConfigureAwait(false);
         var matches = all.Where(word => word.Lemma.Contains(query, StringComparison.OrdinalIgnoreCase)
                 || word.Chinese.Contains(query, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(word => word.Lemma.Equals(query, StringComparison.OrdinalIgnoreCase))
+            .ThenByDescending(word => word.Lemma.StartsWith(query, StringComparison.OrdinalIgnoreCase))
+            .ThenByDescending(word => word.Lemma.Contains(query, StringComparison.OrdinalIgnoreCase))
             .Take(200).ToArray();
         Publish(() =>
         {
@@ -290,15 +306,17 @@ public sealed class ControlCenterViewModel : INotifyPropertyChanged, IDisposable
     public async Task RestoreSelectedSlashedAsync(CancellationToken ct = default)
     {
         if (SelectedSlashedWord is null || learningStore is null || restoreSlashedWords is null) { SlashedStatus = "请先选择一个已斩词汇"; return; }
-        var projection = await learningStore.GetCardProjectionAsync(SelectedSlashedWord.WordId, ct).ConfigureAwait(false);
+        var selected = SelectedSlashedWord;
+        var projection = await learningStore.GetCardProjectionAsync(selected.WordId, ct).ConfigureAwait(false);
         if (projection is null) { SlashedStatus = "该词的学习状态不存在"; return; }
         var result = await restoreSlashedWords.HandleAsync(new RestoreSlashedWordRequest(Guid.NewGuid(), Guid.NewGuid(), projection.Card.Id, projection.Revision, RestoreMode.Scheduled), ct).ConfigureAwait(false);
-        SlashedStatus = result is Success<CardState> ? $"已取消斩：{SelectedSlashedWord.Word}" : "取消斩失败，请刷新后重试";
         if (result is Success<CardState>)
         {
             await LoadSlashedPageAsync(ct).ConfigureAwait(false);
             await RefreshProgressAsync(ct).ConfigureAwait(false);
+            Publish(() => SlashedStatus = $"已恢复 {selected.Word}   ·   {SlashedRange}");
         }
+        else Publish(() => SlashedStatus = "取消斩失败，请刷新后重试");
     }
 
     public void Dispose()
@@ -418,7 +436,7 @@ public sealed class ControlCenterViewModel : INotifyPropertyChanged, IDisposable
     private void OnDailyPlanChanged(object? sender, PropertyChangedEventArgs args)
     {
         if (args.PropertyName is nameof(DailyPlanSettingsViewModel.NewLimit) or nameof(DailyPlanSettingsViewModel.SoftReviewLimit) or nameof(DailyPlanSettingsViewModel.Plan))
-        { Raise(nameof(DailyTarget)); Raise(nameof(RemainingToday)); Raise(nameof(ProgressRatio)); Raise(nameof(EstimatedMinutes)); }
+        { Raise(nameof(DailyTarget)); Raise(nameof(RemainingToday)); Raise(nameof(ProgressRatio)); Raise(nameof(EstimatedMinutes)); Raise(nameof(TodayHint)); }
     }
 
     private void OnCommittedDataChanged(object? sender, EventArgs args)

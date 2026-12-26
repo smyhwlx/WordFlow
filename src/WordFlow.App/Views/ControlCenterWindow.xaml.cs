@@ -97,15 +97,16 @@ public partial class ControlCenterWindow : Window
         StatisticsPage.Visibility = page == "Statistics" ? Visibility.Visible : Visibility.Collapsed;
         SettingsPage.Visibility = page == "Settings" ? Visibility.Visible : Visibility.Collapsed;
 
+        Controls.Motion.Enter(PageContent);
         (PageTitle.Text, PageSubtitle.Text) = page switch
         {
             "Vocabulary" => ("词汇库", "搜索、筛选并查看本机 IELTS 词条"),
-            "Confusables" => ("易混词", "按真实关系类型辨析形近、音近与同主题词"),
+            "Confusables" => ("易混词", "对照拼写、发音和释义，分清容易混淆的词"),
             "Difficult" => ("困难词库", "根据你的学习记录自动整理，优先练习反复忘记的词"),
-            "Slashed" => ("已斩词汇", "每页 100 条，保留历史并支持取消斩"),
-            "Statistics" => ("学习统计", "从不可变学习事件读取真实进展"),
+            "Slashed" => ("已斩词汇", "取消斩词后可继续复习，原有记录会保留"),
+            "Statistics" => ("学习统计", "查看最近七天的学习次数与累计进度"),
             "Settings" => ("设置", "学习、快捷键、悬浮卡、发音、数据与 FSRS"),
-            _ => ("今日学习", "今天学多少、复习多少、进展如何"),
+            _ => ("今日学习", "今日进度与复习安排"),
         };
         try
         {

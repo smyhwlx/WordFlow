@@ -1,5 +1,6 @@
 <UserControl x:Class="WordFlow.App.Views.Controls.DifficultWordsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:local="clr-namespace:WordFlow.App.Views.Controls"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     UseLayoutRounding="True">
     <UserControl.Resources>
@@ -21,7 +22,7 @@
         </Style>
         <Style x:Key="Cell" TargetType="TextBlock">
             <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Margin" Value="8,0"/>
+            <Setter Property="Margin" Value="0"/>
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
             <Setter Property="ToolTip" Value="{Binding RelativeSource={RelativeSource Self}, Path=Text}"/>
         </Style>
@@ -43,13 +44,13 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Button Style="{StaticResource Button.Base}" Padding="9,6" Margin="6,0,0,0"
+                            <Button Style="{StaticResource Button.Base}" Padding="7,6" Margin="4,0,0,0" Background="White" BorderBrush="{StaticResource Brush.Border}"
                                     Content="{Binding}" ContentStringFormat="练 {0} 个" Click="Quick_Click"
                                     AutomationProperties.Name="{Binding StringFormat=练 {0} 个}"/>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap"/>
             </DockPanel>
             <DockPanel Grid.Row="1" Margin="0,0,0,12">
                 <Button DockPanel.Dock="Right" Style="{StaticResource Button.Base}" Content="刷新" Click="Refresh_Click"/>
@@ -69,17 +70,17 @@
             </DockPanel>
             <DataGrid Grid.Row="2" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" AutomationProperties.Name="困难词列表"
                       AutoGenerateColumns="False" CanUserAddRows="False" CanUserSortColumns="False"
-                      IsReadOnly="True" HeadersVisibility="Column" RowHeight="37" ColumnHeaderHeight="32"
+                      IsReadOnly="True" HeadersVisibility="Column" RowHeight="39" ColumnHeaderHeight="36"
                       SelectionMode="Single" SelectionUnit="FullRow" BorderBrush="{StaticResource Brush.Border}"
                       GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Brush.Border}"
                       Background="{StaticResource Brush.SurfaceRaised}" ScrollViewer.HorizontalScrollBarVisibility="Auto">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="  单词" Binding="{Binding Word}" Width="1.3*" ElementStyle="{StaticResource Cell}" FontWeight="SemiBold"/>
-                    <DataGridTextColumn Header="  分类" Binding="{Binding Categories}" Width="1*" ElementStyle="{StaticResource Cell}"/>
-                    <DataGridTextColumn Header="  累计记录" Binding="{Binding Evidence}" Width="1.65*" ElementStyle="{StaticResource Cell}"/>
-                    <DataGridTextColumn Header="  预计回忆率" Binding="{Binding Recall}" Width="84" ElementStyle="{StaticResource Cell}"/>
-                    <DataGridTextColumn Header="  下次复习" Binding="{Binding Due}" Width="100" ElementStyle="{StaticResource Cell}"/>
-                    <DataGridTextColumn Header="  专项练习" Binding="{Binding Status}" Width="1.05*" ElementStyle="{StaticResource Cell}"/>
+                    <DataGridTextColumn Header="单词" Binding="{Binding Word}" Width="1.25*" ElementStyle="{StaticResource Cell}" FontWeight="SemiBold"/>
+                    <DataGridTextColumn Header="分类" Binding="{Binding Categories}" Width="1*" ElementStyle="{StaticResource Cell}"/>
+                    <DataGridTextColumn Header="累计记录" Binding="{Binding Evidence}" Width="1.72*" MinWidth="144" ElementStyle="{StaticResource Cell}"/>
+                    <DataGridTextColumn Header="预计回忆率" Binding="{Binding Recall}" Width="84" ElementStyle="{StaticResource Cell}"/>
+                    <DataGridTextColumn Header="下次复习" Binding="{Binding Due}" Width="100" ElementStyle="{StaticResource Cell}"/>
+                    <DataGridTextColumn Header="专项练习" Binding="{Binding Status}" Width="1.05*" MinWidth="80" ElementStyle="{StaticResource Cell}"/>
                 </DataGrid.Columns>
             </DataGrid>
             <Border Grid.Row="3" Margin="0,12,0,0" BorderBrush="{StaticResource Brush.Border}" BorderThickness="1"
@@ -117,31 +118,42 @@
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource Button.Base}" Content="结束练习   Esc" Click="Finish_Click"/>
                 <TextBlock Text="{Binding Progress}" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center"/>
+                <ProgressBar Maximum="1" Value="{Binding RoundProgress, Mode=OneWay}" VerticalAlignment="Center" Height="5" Margin="20,0"/>
             </DockPanel>
             <Border Grid.Row="1" Background="{StaticResource Brush.SurfaceRaised}" BorderBrush="{StaticResource Brush.Border}"
                     BorderThickness="1" Padding="22,18" Margin="0,14" CornerRadius="14">
-                <ScrollViewer x:Name="PromptScroll" VerticalScrollBarVisibility="Auto">
-                    <StackPanel>
-                        <Button Click="Speak_Click" Background="Transparent" BorderThickness="0" Cursor="Hand"
+                <ScrollViewer x:Name="PromptScroll" VerticalContentAlignment="Stretch" VerticalScrollBarVisibility="Auto">
+                    <StackPanel local:Motion.Cue="{Binding Current.Id}">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Revealed}" Value="True">
+                                        <Setter Property="VerticalAlignment" Value="Top"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <Button Click="Speak_Click" Foreground="{StaticResource Brush.Ink}" Background="Transparent" BorderThickness="0" Cursor="Hand"
                                 AutomationProperties.Name="播放专项单词发音" ToolTip="点击单词听发音" HorizontalAlignment="Center" Margin="0,16,0,6">
-                            <TextBlock Text="{Binding Current.Word}" Style="{StaticResource WordTitle}" TextAlignment="Center" FontSize="36" AutomationProperties.LiveSetting="Polite"/>
+                            <TextBlock Text="{Binding Current.Word}" Style="{StaticResource WordTitle}" TextAlignment="Center" FontSize="40" TextOptions.TextFormattingMode="Ideal" AutomationProperties.LiveSetting="Polite"/>
                         </Button>
                         <TextBlock Text="{Binding Current.Phonetic}" Foreground="{StaticResource Brush.InkMuted}" TextAlignment="Center" FontSize="16"/>
                         <StackPanel Visibility="{Binding CanReveal, Converter={StaticResource BoolVisibility}}" Margin="0,32,0,0">
                             <TextBlock Text="先想一想这个词的意思" Style="{StaticResource Hint}" HorizontalAlignment="Center"/>
                             <Button Style="{StaticResource PrimaryAction}" Content="查看释义   空格" Click="Reveal_Click" HorizontalAlignment="Center" Padding="28,10" Margin="0,14,0,0"/>
                         </StackPanel>
-                        <StackPanel Visibility="{Binding Revealed, Converter={StaticResource BoolVisibility}}" Margin="0,18,0,0">
+                        <StackPanel x:Name="Answer" Visibility="{Binding Revealed, Converter={StaticResource BoolVisibility}}" Margin="0,18,0,0">
                             <TextBlock Text="{Binding Current.Meaning}" TextWrapping="Wrap" FontSize="17" TextAlignment="Center"/>
                             <TextBlock Text="{Binding Current.Recent}" Style="{StaticResource Hint}" TextAlignment="Center" Margin="0,14,0,10"/>
-                            <Button HorizontalAlignment="Center" Style="{StaticResource Button.Base}" Content="{Binding CompareLabel}" Click="Compare_Click"/>
+                            <Button x:Name="CompareButton" HorizontalAlignment="Center" Style="{StaticResource Button.Base}" Content="{Binding CompareLabel}" Click="Compare_Click"/>
                             <ItemsControl ItemsSource="{Binding Comparisons}">
                                 <ItemsControl.ItemTemplate><DataTemplate>
                                     <Border BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,1,0,0" Padding="0,9,0,0" Margin="0,9,0,0">
                                         <StackPanel>
                                             <TextBlock Text="{Binding Spelling}" FontWeight="SemiBold" FontSize="15"/>
                                             <TextBlock Text="{Binding Chinese}" TextWrapping="Wrap"/>
-                                            <TextBlock Text="{Binding Contrast}" Style="{StaticResource Hint}"/>
+                                            <TextBlock Text="{Binding Contrast}" Style="{StaticResource Hint}" Foreground="{StaticResource Brush.AccentStrong}"/>
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate></ItemsControl.ItemTemplate>
@@ -152,10 +164,10 @@
                 </ScrollViewer>
             </Border>
             <StackPanel Grid.Row="2">
-                <UniformGrid Columns="3" IsEnabled="{Binding CanRate}">
-                    <Button Content="{Binding AgainLabel}" Style="{StaticResource Button.Base}" Click="Again_Click"/>
-                    <Button Content="{Binding HardLabel}" Style="{StaticResource Button.Base}" Click="Hard_Click" Margin="10,0"/>
-                    <Button Content="{Binding GoodLabel}" Style="{StaticResource PrimaryAction}" Click="Good_Click"/>
+                <UniformGrid Columns="3" Height="44" IsEnabled="{Binding CanRate}">
+                    <Button x:Name="AgainButton" Content="{Binding AgainLabel}" Background="#FDF0EF" Foreground="#A73538" Style="{StaticResource Button.Base}" Click="Again_Click"/>
+                    <Button x:Name="HardButton" Content="{Binding HardLabel}" Background="#FFF4DF" Foreground="#895008" Style="{StaticResource Button.Base}" Click="Hard_Click" Margin="10,0"/>
+                    <Button x:Name="GoodButton" Content="{Binding GoodLabel}" Style="{StaticResource PrimaryAction}" Click="Good_Click"/>
                 </UniformGrid>
                 <TextBlock Text="专项评分用于整理困难词，不改变正式复习日期和今日进度。" Style="{StaticResource Hint}" HorizontalAlignment="Center" Margin="0,10,0,0"/>
             </StackPanel>

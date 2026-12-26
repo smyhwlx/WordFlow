@@ -288,7 +288,18 @@ public partial class FloatingCardWindow : Window
     private void OnShortcutActionInvoked(object? sender, ShortcutAction action)
     {
         if (PracticeShortcut?.Invoke(action) == true) return;
-        if (viewModel is not null && !viewModel.IsPaused) Track(viewModel.HandleShortcutAsync(action, lifetime.Token));
+        if (viewModel is null || viewModel.IsPaused) return;
+        Motion.Press(action switch
+        {
+            ShortcutAction.Again => AgainButton,
+            ShortcutAction.Hard => HardButton,
+            ShortcutAction.Good => GoodButton,
+            ShortcutAction.Slash => SlashButton,
+            ShortcutAction.ToggleSynonyms => SynonymsButton,
+            ShortcutAction.ToggleConfusables => ConfusablesButton,
+            _ => null
+        });
+        Track(viewModel.HandleShortcutAsync(action, lifetime.Token));
     }
     private void OnActionRequested(object? sender, RelationActionRequestedEventArgs args) => RelationActionRequested?.Invoke(this, args);
     private void OnIdleWakeScheduleChanged(object? sender, IdleWakeScheduleChangedEventArgs args) =>
@@ -318,6 +329,7 @@ public partial class FloatingCardWindow : Window
         }
 
         updatingThemeControls = true;
+        SkinControl.Visibility = theme.IsDefault ? Visibility.Collapsed : Visibility.Visible;
         ThemeOpacitySlider.Value = theme.Opacity;
         updatingThemeControls = false;
         var visual = ThemeVisualMapper.Map(theme.Opacity);

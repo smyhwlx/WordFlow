@@ -4,6 +4,7 @@
         xmlns:sys="clr-namespace:System;assembly=mscorlib"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:controls="clr-namespace:WordFlow.App.Views.Controls"
+        FontFamily="{StaticResource Font.Body}" Foreground="{StaticResource Brush.Ink}" FontSize="13"
         Title="WordFlow 控制中心" Width="1120" Height="720" MinWidth="920" MinHeight="620"
         WindowStartupLocation="CenterScreen" ShowInTaskbar="True"
         WindowStyle="None" AllowsTransparency="True" ResizeMode="CanResize" Background="Transparent"
@@ -15,27 +16,27 @@
     </shell:WindowChrome.WindowChrome>
     <Window.Resources>
         <Style x:Key="NavItem" TargetType="RadioButton">
-            <Setter Property="Height" Value="46"/>
+            <Setter Property="Height" Value="42"/>
             <Setter Property="Margin" Value="0,2"/>
             <Setter Property="Padding" Value="14,0"/>
-            <Setter Property="Foreground" Value="{StaticResource Brush.InkMuted}"/>
+            <Setter Property="Foreground" Value="#47536A"/>
             <Setter Property="FontFamily" Value="{StaticResource Font.Body}"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Chrome" Background="Transparent" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                        <Border x:Name="Chrome" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" CornerRadius="11" Padding="{TemplateBinding Padding}">
                             <ContentPresenter VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="Background" Value="{StaticResource Brush.AccentSurface}"/></Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="{StaticResource Brush.AccentSurface}"/>
+                                <Setter TargetName="Chrome" Property="Background" Value="White"/>
                                 <Setter Property="Foreground" Value="{StaticResource Brush.AccentStrong}"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                             </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource Brush.AccentStrong}"/><Setter TargetName="Chrome" Property="BorderThickness" Value="2"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource Brush.AccentStrong}"/></Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -45,11 +46,11 @@
             <Setter Property="Background" Value="{StaticResource Brush.SurfaceRaised}"/>
             <Setter Property="BorderBrush" Value="{StaticResource Brush.Border}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="CornerRadius" Value="18"/>
             <Setter Property="Padding" Value="18"/>
         </Style>
         <Style x:Key="SectionTitle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="18"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,0,0,12"/>
+            <Setter Property="FontSize" Value="16"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,0,0,12"/>
         </Style>
         <Style x:Key="Muted" TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.InkMuted}"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
         <Style x:Key="WindowButton" TargetType="Button">
@@ -95,37 +96,60 @@
         </Style>
     </Window.Resources>
 
-    <Border x:Name="RootCard" Margin="10" Background="{StaticResource Brush.Surface}" BorderBrush="{StaticResource Brush.Border}"
+    <Border x:Name="RootCard" Margin="10" Background="{StaticResource Brush.Canvas}" BorderBrush="{StaticResource Brush.Border}"
             BorderThickness="1" CornerRadius="18" Effect="{StaticResource Shadow.Card}">
         <Grid>
-            <Grid.ColumnDefinitions><ColumnDefinition Width="228"/><ColumnDefinition Width="1"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="206"/><ColumnDefinition Width="1"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Background="#F8FAFC" CornerRadius="18,0,0,18">
+            <Border Grid.Column="0" Background="#EFF2F8" CornerRadius="18,0,0,18">
             <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <StackPanel Margin="24,26,18,20">
-                    <TextBlock Text="WordFlow" FontFamily="{StaticResource Font.Display}" FontSize="24" FontWeight="SemiBold"/>
-                    <TextBlock Text="离线学习控制中心" Style="{StaticResource Muted}" Margin="0,5,0,0"/>
+                <StackPanel Orientation="Horizontal" Margin="25,29,14,30">
+                        <Path Style="{StaticResource BrandMark}" Width="30" Height="28" Margin="0,1,10,0"/>
+                        <TextBlock Text="WordFlow" FontFamily="{StaticResource Font.Display}" FontSize="22" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Margin="12,0">
+                    <RadioButton x:Name="DashboardNav" Style="{StaticResource NavItem}" IsChecked="True" Tag="Dashboard" Checked="Navigation_Click" AutomationProperties.Name="今日学习"><StackPanel Orientation="Horizontal"><Viewbox Width="19" Height="19" Margin="0,0,13,0">
+                                <Path Width="24" Height="24" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                      StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeThickness="1.85" Data="M3,11 L12,3 21,11 M5,10 L5,21 10,21 10,15 14,15 14,21 19,21 19,10"/>
+                            </Viewbox><TextBlock Text="今日学习"/></StackPanel></RadioButton>
+                    <RadioButton Style="{StaticResource NavItem}" Tag="Vocabulary" Checked="Navigation_Click" AutomationProperties.Name="词汇库"><StackPanel Orientation="Horizontal"><Viewbox Width="19" Height="19" Margin="0,0,13,0">
+                                <Path Width="24" Height="24" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                      StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeThickness="1.85" Data="M12,6 Q7,2 2,4 L2,19 Q7,17 12,21 Q17,17 22,19 L22,4 Q17,2 12,6 L12,21"/>
+                            </Viewbox><TextBlock Text="词汇库"/></StackPanel></RadioButton>
+                    <RadioButton Style="{StaticResource NavItem}" Tag="Confusables" Checked="Navigation_Click" AutomationProperties.Name="易混词"><StackPanel Orientation="Horizontal"><Viewbox Width="19" Height="19" Margin="0,0,13,0">
+                                <Path Width="24" Height="24" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                      StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeThickness="1.85" Data="M3,5 H6 C12,5 12,19 18,19 H22 M18,15 L22,19 18,23 M3,19 H6 Q8,19 10,16 M14,8 Q16,5 18,5 H22 M18,1 L22,5 18,9"/>
+                            </Viewbox><TextBlock Text="易混词"/></StackPanel></RadioButton>
+                    <RadioButton x:Name="DifficultNav" Style="{StaticResource NavItem}" Tag="Difficult" Checked="Navigation_Click" AutomationProperties.Name="困难词库"><StackPanel Orientation="Horizontal"><Viewbox Width="19" Height="19" Margin="0,0,13,0">
+                                <Path Width="24" Height="24" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                      StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeThickness="1.85" Data="M5,3 Q5,2 7,2 H17 Q19,2 19,4 V22 L12,17 5,22 Z M12,6 V13 M8.5,9.5 H15.5"/>
+                            </Viewbox><TextBlock Text="困难词库"/></StackPanel></RadioButton>
+                    <RadioButton Style="{StaticResource NavItem}" Tag="Slashed" Checked="Navigation_Click" AutomationProperties.Name="已斩词汇"><StackPanel Orientation="Horizontal"><Viewbox Width="19" Height="19" Margin="0,0,13,0">
+                                <Path Width="24" Height="24" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                      StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeThickness="1.85" Data="M21,11 V12 A9,9 0 1 1 16,4 M8,11 L12,15 22,4"/>
+                            </Viewbox><TextBlock Text="已斩词汇"/></StackPanel></RadioButton>
+                    <RadioButton Style="{StaticResource NavItem}" Tag="Statistics" Checked="Navigation_Click" AutomationProperties.Name="学习统计"><StackPanel Orientation="Horizontal"><Viewbox Width="19" Height="19" Margin="0,0,13,0">
+                                <Path Width="24" Height="24" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                      StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeThickness="1.85" Data="M4,20 V12 M12,20 V3 M20,20 V8"/>
+                            </Viewbox><TextBlock Text="学习统计"/></StackPanel></RadioButton>
+                    <RadioButton Style="{StaticResource NavItem}" Tag="Settings" Checked="Navigation_Click" AutomationProperties.Name="设置"><StackPanel Orientation="Horizontal"><Viewbox Width="19" Height="19" Margin="0,0,13,0">
+                                <Path Width="24" Height="24" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                      StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeThickness="1.85" Data="M2,6 H6 M12,6 H22 M2,18 H12 M18,18 H22 M6,6 A3,3 0 1 1 12,6 A3,3 0 1 1 6,6 M12,18 A3,3 0 1 1 18,18 A3,3 0 1 1 12,18"/>
+                            </Viewbox><TextBlock Text="设置"/></StackPanel></RadioButton>
                 </StackPanel>
-                <StackPanel Grid.Row="1" Margin="12,0">
-                    <RadioButton x:Name="DashboardNav" Style="{StaticResource NavItem}" IsChecked="True" Tag="Dashboard" Checked="Navigation_Click" AutomationProperties.Name="今日学习"><StackPanel Orientation="Horizontal"><TextBlock Text="01" Width="34" Opacity="0.55"/><TextBlock Text="今日学习"/></StackPanel></RadioButton>
-                    <RadioButton Style="{StaticResource NavItem}" Tag="Vocabulary" Checked="Navigation_Click" AutomationProperties.Name="词汇库"><StackPanel Orientation="Horizontal"><TextBlock Text="02" Width="34" Opacity="0.55"/><TextBlock Text="词汇库"/></StackPanel></RadioButton>
-                    <RadioButton Style="{StaticResource NavItem}" Tag="Confusables" Checked="Navigation_Click" AutomationProperties.Name="易混词"><StackPanel Orientation="Horizontal"><TextBlock Text="03" Width="34" Opacity="0.55"/><TextBlock Text="易混词"/></StackPanel></RadioButton>
-                    <RadioButton x:Name="DifficultNav" Style="{StaticResource NavItem}" Tag="Difficult" Checked="Navigation_Click" AutomationProperties.Name="困难词库"><StackPanel Orientation="Horizontal"><TextBlock Text="04" Width="34" Opacity="0.55"/><TextBlock Text="困难词库"/></StackPanel></RadioButton>
-                    <RadioButton Style="{StaticResource NavItem}" Tag="Slashed" Checked="Navigation_Click" AutomationProperties.Name="已斩词汇"><StackPanel Orientation="Horizontal"><TextBlock Text="05" Width="34" Opacity="0.55"/><TextBlock Text="已斩词汇"/></StackPanel></RadioButton>
-                    <RadioButton Style="{StaticResource NavItem}" Tag="Statistics" Checked="Navigation_Click" AutomationProperties.Name="学习统计"><StackPanel Orientation="Horizontal"><TextBlock Text="06" Width="34" Opacity="0.55"/><TextBlock Text="学习统计"/></StackPanel></RadioButton>
-                    <RadioButton Style="{StaticResource NavItem}" Tag="Settings" Checked="Navigation_Click" AutomationProperties.Name="设置"><StackPanel Orientation="Horizontal"><TextBlock Text="07" Width="34" Opacity="0.55"/><TextBlock Text="设置"/></StackPanel></RadioButton>
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="27,12,12,26" ToolTip="所有学习记录只保存在这台电脑上">
+                    <Path Stroke="{StaticResource Brush.InkMuted}" StrokeThickness="1.4" StrokeLineJoin="Round"
+                          Data="M1,7 H13 V16 H1 Z M4,7 V4 A3,3 0 1 1 10,4 V7 M7,10 V13"/>
+                    <TextBlock Text="仅保存在本机" Style="{StaticResource Muted}" FontSize="12" Margin="9,0,0,0"/>
                 </StackPanel>
-                <Border Grid.Row="2" Margin="18,12,18,20" Padding="12" Background="#EAF3F8" CornerRadius="10">
-                    <StackPanel><TextBlock Text="本机模式" FontWeight="SemiBold" Foreground="{StaticResource Brush.AccentStrong}"/><TextBlock Text="无账号 · 无云端 · 无遥测" Style="{StaticResource Muted}" FontSize="11" Margin="0,3,0,0"/></StackPanel>
-                </Border>
             </Grid>
             </Border>
             <Border Grid.Column="1" Background="{StaticResource Brush.Border}"/>
 
             <Grid Grid.Column="2">
-                <Grid.RowDefinitions><RowDefinition Height="76"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                <DockPanel x:Name="TitleBar" Margin="30,14,18,8" Background="Transparent"
+                <Grid.RowDefinitions><RowDefinition Height="82"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <DockPanel x:Name="TitleBar" Margin="30,18,18,8" Background="Transparent"
                            MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
                         <Button x:Name="MinimizeButton" Style="{StaticResource WindowButton}" Click="Minimize_Click"
@@ -144,33 +168,92 @@
                     </StackPanel>
                     <StackPanel>
                         <TextBlock x:Name="PageTitle" Text="今日学习" FontFamily="{StaticResource Font.Display}" FontSize="25" FontWeight="SemiBold"/>
-                        <TextBlock x:Name="PageSubtitle" Text="今天学多少、复习多少、进展如何" Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                        <TextBlock x:Name="PageSubtitle" Text="今日进度与复习安排" Style="{StaticResource Muted}" Margin="0,4,0,0"/>
                     </StackPanel>
                 </DockPanel>
 
-                <Grid Grid.Row="1" Margin="30,6,26,26">
+                <Grid x:Name="PageContent" Grid.Row="1" Margin="30,6,26,22">
                     <!-- 今日学习 -->
                     <ScrollViewer x:Name="DashboardPage" VerticalScrollBarVisibility="Auto">
                         <StackPanel>
-                            <Grid>
-                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-                                <Border Style="{StaticResource Card}" Margin="0,0,10,0"><StackPanel><TextBlock Text="今日已学习" Style="{StaticResource Muted}"/><TextBlock Text="{Binding ReviewedToday}" FontSize="30" FontWeight="SemiBold" Margin="0,8,0,0"/><TextBlock Text="次" Style="{StaticResource Muted}"/></StackPanel></Border>
-                                <Border Grid.Column="1" Style="{StaticResource Card}" Margin="0,0,10,0"><StackPanel><TextBlock Text="今日任务" Style="{StaticResource Muted}"/><TextBlock Text="{Binding DailyTarget}" FontSize="30" FontWeight="SemiBold" Margin="0,8,0,0"/><TextBlock Text="含到期重学" Style="{StaticResource Muted}"/></StackPanel></Border>
-                                <Border Grid.Column="2" Style="{StaticResource Card}" Margin="0,0,10,0"><StackPanel><TextBlock Text="预计剩余" Style="{StaticResource Muted}"/><TextBlock Text="{Binding EstimatedMinutes}" FontSize="30" FontWeight="SemiBold" Margin="0,8,0,0"/><TextBlock Text="分钟" Style="{StaticResource Muted}"/></StackPanel></Border>
-                                <Border Grid.Column="3" Style="{StaticResource Card}"><StackPanel><TextBlock Text="总斩词目标" Style="{StaticResource Muted}"/><TextBlock Text="{Binding LearningHistory.GoalProgressText, Mode=OneWay}" FontSize="24" FontWeight="SemiBold" Margin="0,8,0,0"/><DockPanel Margin="0,6,0,0"><TextBlock Text="{Binding LearningHistory.GoalProgressPercentText, Mode=OneWay}" Style="{StaticResource Muted}"/><TextBlock DockPanel.Dock="Right" Text="可随时恢复" Style="{StaticResource Muted}"/></DockPanel><ProgressBar Height="6" Maximum="1" Value="{Binding LearningHistory.GoalProgressRatio, Mode=OneWay}" Foreground="{StaticResource Brush.Accent}" Background="#E4EAF0" Margin="0,8,0,0"/></StackPanel></Border>
-                            </Grid>
-                            <Grid Margin="0,16,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <Border Style="{StaticResource Card}" Margin="0,0,12,0"><StackPanel><TextBlock Text="今日进度" Style="{StaticResource SectionTitle}"/><ProgressBar Height="10" Maximum="1" Value="{Binding ProgressRatio, Mode=OneWay}" Foreground="{StaticResource Brush.Accent}" Background="#E4EAF0"/><DockPanel Margin="0,12,0,0"><TextBlock Text="{Binding RemainingToday, StringFormat=还剩 {0} 次}" Style="{StaticResource Muted}"/><Button DockPanel.Dock="Right" Content="刷新进度" Style="{StaticResource Button.Base}" Click="RefreshProgress_Click"/></DockPanel></StackPanel></Border>
-                                <Border Grid.Column="1" Style="{StaticResource Card}"><StackPanel>
-                                    <DockPanel><Button DockPanel.Dock="Right" Content="去练习" Style="{StaticResource Button.Base}" Click="OpenDifficult_Click" AutomationProperties.Name="打开困难词库"/>
-                                        <TextBlock Text="困难词库" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" Margin="0"/>
-                                    </DockPanel>
-                                    <TextBlock Text="{Binding Difficult.Summary}" Style="{StaticResource Muted}" Margin="0,8,0,4"/>
-                                    <TextBlock Text="{Binding Difficult.Suggestion}" TextWrapping="Wrap" Foreground="{StaticResource Brush.AccentStrong}"/>
-                                </StackPanel></Border>
-                            </Grid>
-                            <Border Style="{StaticResource Card}" Margin="0,16,0,0"><StackPanel><TextBlock Text="最近七天" Style="{StaticResource SectionTitle}"/><ItemsControl ItemsSource="{Binding SevenDayTrend}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate><Border Margin="4" Padding="10" Background="#F6F8FA" CornerRadius="8"><StackPanel HorizontalAlignment="Center"><TextBlock Text="{Binding Reviewed}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center"/><TextBlock Text="{Binding Day}" Style="{StaticResource Muted}" FontSize="10" HorizontalAlignment="Center"/></StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
-                            <Border Style="{StaticResource Card}" Margin="0,16,0,0"><StackPanel><DockPanel><TextBlock Text="最近六个月" Style="{StaticResource SectionTitle}"/><StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,1,0,0"><TextBlock Text="✓ 已完成" Style="{StaticResource Muted}" FontSize="11" Margin="0,0,10,0"/><TextBlock Text="● 未完成" Style="{StaticResource Muted}" FontSize="11" Margin="0,0,10,0"/><TextBlock Text="○ 未开始" Style="{StaticResource Muted}" FontSize="11"/></StackPanel></DockPanel><ItemsControl ItemsSource="{Binding LearningHistory.Days}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemWidth="16" ItemHeight="16"/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate><Border Width="14" Height="14" Margin="1" CornerRadius="4" ToolTipService.ToolTip="{Binding Tooltip}"><Border.Style><Style TargetType="Border"><Setter Property="Background" Value="#E4EAF0"/><Setter Property="BorderBrush" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Style.Triggers><DataTrigger Binding="{Binding FillKey}" Value="Completed"><Setter Property="Background" Value="#4F9B78"/></DataTrigger><DataTrigger Binding="{Binding FillKey}" Value="Incomplete"><Setter Property="Background" Value="#D49A3A"/></DataTrigger><DataTrigger Binding="{Binding IsToday}" Value="True"><Setter Property="BorderBrush" Value="#245C46"/><Setter Property="BorderThickness" Value="2"/></DataTrigger></Style.Triggers></Style></Border.Style><TextBlock x:Name="HistoryGlyph" FontSize="9" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="{Binding AutomationName}"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="○"/><Setter Property="Foreground" Value="#7C8B99"/><Style.Triggers><DataTrigger Binding="{Binding FillKey}" Value="Completed"><Setter Property="Text" Value="✓"/><Setter Property="Foreground" Value="White"/></DataTrigger><DataTrigger Binding="{Binding FillKey}" Value="Incomplete"><Setter Property="Text" Value="●"/><Setter Property="Foreground" Value="White"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+                            <Border Style="{StaticResource Card}" Padding="24,19">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/><ColumnDefinition Width="1.2*"/>
+                                        <ColumnDefinition Width="1"/><ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid Width="102" Height="102" Margin="0,0,22,0">
+                                        <controls:ProgressRing Ratio="{Binding ProgressRatio}"/>
+                                        <TextBlock Text="{Binding ProgressRatio, StringFormat={}{0:P0}}" FontSize="22"
+                                                   FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="今日进度" Style="{StaticResource Muted}" ToolTip="包含今天已到期的重学任务"/>
+                                        <StackPanel Orientation="Horizontal" Margin="0,2,0,4">
+                                            <TextBlock Text="{Binding ReviewedToday}" FontWeight="SemiBold" FontSize="32"/>
+                                            <TextBlock Text="{Binding DailyTarget, StringFormat=/ {0} 次}" Style="{StaticResource Muted}" FontSize="16" VerticalAlignment="Bottom" Margin="7,0,0,5"/>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding TodayHint}" Foreground="{StaticResource Brush.AccentStrong}" FontWeight="SemiBold"/>
+                                    </StackPanel>
+                                    <Border Grid.Column="2" Background="{StaticResource Brush.Border}" Margin="0,6"/>
+                                    <StackPanel Grid.Column="3" Margin="24,0,0,0" VerticalAlignment="Center">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource Button.Base}" MinHeight="26" Padding="8,3" Margin="0,0,0,0"
+                                                    Content="刷新进度" FontSize="12" Click="RefreshProgress_Click"/>
+                                            <TextBlock Text="累计斩词" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding LearningHistory.GoalProgressText, Mode=OneWay}" FontSize="23" Margin="0,4,0,7" FontWeight="SemiBold"/>
+                                        <ProgressBar Height="6" Maximum="1" Value="{Binding LearningHistory.GoalProgressRatio, Mode=OneWay}"
+                                                     ToolTip="{Binding LearningHistory.GoalProgressPercentText}" Foreground="#249A83" Background="#E2F2EF"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Padding="22,15" Margin="0,12,0,0">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="去练习" Padding="20,7" VerticalAlignment="Center" Margin="14,0,0,0"
+                                            Style="{StaticResource Button.Primary}" Click="OpenDifficult_Click" AutomationProperties.Name="打开困难词库"/>
+                                    <StackPanel>
+                                        <WrapPanel>
+                                            <TextBlock Text="困难词库" Style="{StaticResource SectionTitle}" Margin="0,0,16,0"/>
+                                            <TextBlock Text="{Binding Difficult.Summary}" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+                                        </WrapPanel>
+                                        <TextBlock Text="{Binding Difficult.Suggestion}" TextWrapping="Wrap" Foreground="{StaticResource Brush.AccentStrong}" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Padding="22,14" Margin="0,12,0,0">
+                                <StackPanel>
+                                    <DockPanel><TextBlock Text="最近七天" Style="{StaticResource SectionTitle}" Margin="0"/>
+                                        <TextBlock Text="学习次数" HorizontalAlignment="Right" Style="{StaticResource Muted}" VerticalAlignment="Center"/></DockPanel>
+                                    <ItemsControl ItemsSource="{Binding SevenDayTrend}" Margin="0,5,0,0">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel>
+                                                    <Grid Height="80">
+                                                            <StackPanel VerticalAlignment="Bottom">
+                                                                <TextBlock Text="{Binding Reviewed}" FontWeight="SemiBold" Margin="0,0,0,4" HorizontalAlignment="Center"/>
+                                                                <Border Width="30" Height="{Binding BarHeight}" CornerRadius="6,6,1,1">
+                                                                    <Border.Style>
+                                                                        <Style TargetType="Border">
+                                                                            <Setter Property="Background" Value="#ADC4FB"/>
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding IsToday}" Value="True"><Setter Property="Background" Value="{StaticResource Brush.Accent}"/></DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </Border.Style>
+                                                                </Border>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    <Border Background="{StaticResource Brush.Border}" Height="1"/>
+                                                    <TextBlock Text="{Binding Label}" Style="{StaticResource Muted}" FontSize="12" Margin="0,5,0,0" HorizontalAlignment="Center"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="22,14"><StackPanel><DockPanel><TextBlock Text="最近六个月" Style="{StaticResource SectionTitle}"/><StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,1,0,0"><TextBlock Text="✓ 已完成" Style="{StaticResource Muted}" FontSize="11" Margin="0,0,10,0"/><TextBlock Text="● 未完成" Style="{StaticResource Muted}" FontSize="11" Margin="0,0,10,0"/><TextBlock Text="○ 未开始" Style="{StaticResource Muted}" FontSize="11"/></StackPanel></DockPanel><ItemsControl ItemsSource="{Binding LearningHistory.Days}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemWidth="16" ItemHeight="16"/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate><Border Width="14" Height="14" Margin="1" CornerRadius="4" ToolTipService.ToolTip="{Binding Tooltip}"><Border.Style><Style TargetType="Border"><Setter Property="Background" Value="#EDF0F6"/><Setter Property="BorderBrush" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Style.Triggers><DataTrigger Binding="{Binding FillKey}" Value="Completed"><Setter Property="Background" Value="#228D79"/></DataTrigger><DataTrigger Binding="{Binding FillKey}" Value="Incomplete"><Setter Property="Background" Value="#D7933F"/></DataTrigger><DataTrigger Binding="{Binding IsToday}" Value="True"><Setter Property="BorderBrush" Value="#245C46"/><Setter Property="BorderThickness" Value="2"/></DataTrigger></Style.Triggers></Style></Border.Style><TextBlock x:Name="HistoryGlyph" FontSize="9" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="{Binding AutomationName}"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="○"/><Setter Property="Foreground" Value="#BCC6D6"/><Style.Triggers><DataTrigger Binding="{Binding FillKey}" Value="Completed"><Setter Property="Text" Value="✓"/><Setter Property="Foreground" Value="White"/></DataTrigger><DataTrigger Binding="{Binding FillKey}" Value="Incomplete"><Setter Property="Text" Value="●"/><Setter Property="Foreground" Value="White"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
                         </StackPanel>
                     </ScrollViewer>
 
@@ -228,13 +311,13 @@
                         </DockPanel>
                         <Grid Grid.Row="1" Margin="0,14,0,10">
                             <DataGrid ItemsSource="{Binding VocabularyResults}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderBrush="{StaticResource Brush.Border}">
-                                <DataGrid.Columns><DataGridTextColumn Header="单词" Binding="{Binding Lemma}" Width="1.2*"/><DataGridTextColumn Header="音标" Binding="{Binding Phonetic}" Width="1.1*"/><DataGridTextColumn Header="简体中文释义" Binding="{Binding Chinese}" Width="2.5*"/><DataGridTextColumn Header="词性" Binding="{Binding PrimaryPartOfSpeech}" Width="*"/></DataGrid.Columns>
+                                <DataGrid.Columns><DataGridTextColumn Header="单词" Binding="{Binding Lemma}" Width="1.2*"/><DataGridTextColumn Header="音标" Binding="{Binding Phonetic}" Width="1.1*"/><DataGridTextColumn Header="简体中文释义" Binding="{Binding Chinese, Converter={StaticResource Definition}, ConverterParameter=inline, Mode=OneWay}" ElementStyle="{StaticResource DefinitionCell}" Width="2.5*"/><DataGridTextColumn Header="词性" Binding="{Binding PrimaryPartOfSpeech}" Width="*"/></DataGrid.Columns>
                             </DataGrid>
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding VocabularyResults.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
-                                <TextBlock Text="🔍" FontSize="30" HorizontalAlignment="Center"/>
+                                <Path Data="M19,11 A8,8 0 1 1 3,11 A8,8 0 1 1 19,11 M17,17 L24,24" Stroke="{StaticResource Brush.Accent}" StrokeThickness="2" StrokeLineJoin="Round" StrokeEndLineCap="Round" Width="28" Height="28" Stretch="Uniform" HorizontalAlignment="Center"/>
                                 <TextBlock Text="暂无匹配词条" FontWeight="SemiBold" Margin="0,10,0,0" HorizontalAlignment="Center"/>
-                                <TextBlock Text="输入英文单词或中文释义后按 Enter 搜索；输入字母时下方会自动给出前缀候选" Style="{StaticResource Muted}" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+                                <TextBlock Text="输入英文或中文，按 Enter 搜索。输入首字母即可查看候选词。" Style="{StaticResource Muted}" Margin="0,4,0,0" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </Grid>
                         <TextBlock Grid.Row="2" Text="{Binding LibraryStatus}" Style="{StaticResource Muted}"/>
@@ -305,12 +388,12 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="音标" Binding="{Binding Phonetic}" Width="*"/><DataGridTextColumn Header="具体释义" Binding="{Binding Chinese}" Width="1.8*"/><DataGridTextColumn Header="关键差异" Binding="{Binding Contrast}" Width="2*"/>
+                                    <DataGridTextColumn Header="音标" Binding="{Binding Phonetic}" Width="*"/><DataGridTextColumn Header="具体释义" Binding="{Binding Chinese, Converter={StaticResource Definition}, ConverterParameter=inline, Mode=OneWay}" ElementStyle="{StaticResource DefinitionCell}" Width="1.8*"/><DataGridTextColumn Header="关键差异" Binding="{Binding Contrast}" Width="2*"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding ConfusableResults.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
-                                <TextBlock Text="🧩" FontSize="30" HorizontalAlignment="Center"/>
+                                <Path Data="M3,5 H6 C12,5 12,19 18,19 H22 M18,15 L22,19 18,23 M3,19 H6 Q8,19 10,16 M14,8 Q16,5 18,5 H22 M18,1 L22,5 18,9" Stroke="{StaticResource Brush.Accent}" StrokeThickness="2" StrokeLineJoin="Round" StrokeEndLineCap="Round" Width="28" Height="28" Stretch="Uniform" HorizontalAlignment="Center"/>
                                 <TextBlock Text="暂无易混关系" FontWeight="SemiBold" Margin="0,10,0,0" HorizontalAlignment="Center"/>
                                 <TextBlock Text="输入完整单词，或从输入框下方的前缀候选中选择" Style="{StaticResource Muted}" Margin="0,4,0,0" HorizontalAlignment="Center"/>
                             </StackPanel>
@@ -323,13 +406,13 @@
                     <!-- 已斩词汇 -->
                     <Grid x:Name="SlashedPage" Visibility="Collapsed">
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                        <DockPanel><Button DockPanel.Dock="Right" Content="刷新" Style="{StaticResource Button.Base}" Click="LoadSlashed_Click"/><TextBlock Text="已斩词不会进入自动学习队列；取消斩会保留完整历史与 FSRS 状态。" Style="{StaticResource Muted}" VerticalAlignment="Center"/></DockPanel>
+                        <DockPanel><Button DockPanel.Dock="Right" Content="刷新" Style="{StaticResource Button.Base}" Click="LoadSlashed_Click"/><TextBlock Text="选中要恢复的单词，再点击「取消斩」。" Style="{StaticResource Muted}" VerticalAlignment="Center"/></DockPanel>
                         <DataGrid Grid.Row="1" ItemsSource="{Binding SlashedWords}" SelectedItem="{Binding SelectedSlashedWord}" AutoGenerateColumns="False" IsReadOnly="True" Margin="0,14,0,10" HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderBrush="{StaticResource Brush.Border}">
-                            <DataGrid.Columns><DataGridTextColumn Header="单词" Binding="{Binding Word}" Width="1.2*"/><DataGridTextColumn Header="音标" Binding="{Binding Phonetic}" Width="1.2*"/><DataGridTextColumn Header="简体中文释义" Binding="{Binding Chinese}" Width="2.5*"/><DataGridTextColumn Header="斩词时间" Binding="{Binding SlashedAt}" Width="1.4*"/></DataGrid.Columns>
+                            <DataGrid.Columns><DataGridTextColumn Header="单词" Binding="{Binding Word}" Width="1.2*"/><DataGridTextColumn Header="音标" Binding="{Binding Phonetic}" Width="1.2*"/><DataGridTextColumn Header="简体中文释义" Binding="{Binding Chinese, Converter={StaticResource Definition}, ConverterParameter=inline, Mode=OneWay}" ElementStyle="{StaticResource DefinitionCell}" Width="2.5*"/><DataGridTextColumn Header="斩词时间" Binding="{Binding LocalSlashedAt}" SortMemberPath="SlashedAt" Width="1.4*"/></DataGrid.Columns>
                         </DataGrid>
                         <DockPanel Grid.Row="2">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button Content="上一页" Style="{StaticResource Button.Base}" IsEnabled="{Binding CanGoPreviousSlashed}" Click="SlashedPrevious_Click"/><Button Content="下一页" Style="{StaticResource Button.Base}" IsEnabled="{Binding CanGoNextSlashed}" Margin="8,0,0,0" Click="SlashedNext_Click"/><Button Content="取消斩（按计划恢复）" Style="{StaticResource Button.Primary}" Margin="12,0,0,0" Click="RestoreSlashed_Click"/></StackPanel>
-                            <StackPanel><TextBlock Text="{Binding SlashedRange}"/><TextBlock Text="{Binding SlashedStatus}" Style="{StaticResource Muted}" Margin="0,3,0,0"/></StackPanel>
+                            <TextBlock Text="{Binding SlashedStatus}" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
                         </DockPanel>
                     </Grid>
 
@@ -337,21 +420,21 @@
                     <ScrollViewer x:Name="StatisticsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                         <StackPanel>
                             <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-                                <Border Style="{StaticResource Card}" Margin="0,0,12,0"><StackPanel><TextBlock Text="今日复习事件" Style="{StaticResource Muted}"/><TextBlock Text="{Binding ReviewedToday}" FontSize="32" FontWeight="SemiBold" Margin="0,8,0,0"/></StackPanel></Border>
+                                <Border Style="{StaticResource Card}" Margin="0,0,12,0"><StackPanel><TextBlock Text="今日学习次数" Style="{StaticResource Muted}"/><TextBlock Text="{Binding ReviewedToday}" FontSize="32" FontWeight="SemiBold" Margin="0,8,0,0"/></StackPanel></Border>
                                 <Border Grid.Column="1" Style="{StaticResource Card}" Margin="0,0,12,0"><StackPanel><TextBlock Text="当前完成率" Style="{StaticResource Muted}"/><TextBlock Text="{Binding ProgressRatio, StringFormat={}{0:P0}}" FontSize="32" FontWeight="SemiBold" Margin="0,8,0,0"/></StackPanel></Border>
                                 <Border Grid.Column="2" Style="{StaticResource Card}"><StackPanel><TextBlock Text="累计已斩" Style="{StaticResource Muted}"/><TextBlock Text="{Binding SlashedTotal}" FontSize="32" FontWeight="SemiBold" Margin="0,8,0,0"/></StackPanel></Border>
                             </Grid>
-                            <Border Style="{StaticResource Card}" Margin="0,16,0,0"><StackPanel><TextBlock Text="七日学习趋势" Style="{StaticResource SectionTitle}"/><ItemsControl ItemsSource="{Binding SevenDayTrend}"><ItemsControl.ItemTemplate><DataTemplate><Grid Margin="0,5"><Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="*"/><ColumnDefinition Width="50"/></Grid.ColumnDefinitions><TextBlock Text="{Binding Day}"/><ProgressBar Grid.Column="1" Height="9" Maximum="{Binding DataContext.DailyTarget, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}" Value="{Binding Reviewed, Mode=OneWay}" Margin="12,4"/><TextBlock Grid.Column="2" Text="{Binding Reviewed}" HorizontalAlignment="Right"/></Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+                            <Border Style="{StaticResource Card}" Margin="0,16,0,0"><StackPanel><TextBlock Text="七日学习趋势" Style="{StaticResource SectionTitle}"/><ItemsControl ItemsSource="{Binding SevenDayTrend}"><ItemsControl.ItemTemplate><DataTemplate><Grid Margin="0,5"><Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="*"/><ColumnDefinition Width="50"/></Grid.ColumnDefinitions><TextBlock Text="{Binding Label}"/><ProgressBar Grid.Column="1" Height="9" Maximum="{Binding Peak, Mode=OneWay}" Value="{Binding Reviewed, Mode=OneWay}" Margin="12,4"/><TextBlock Grid.Column="2" Text="{Binding Reviewed}" HorizontalAlignment="Right"/></Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
                             <Border Style="{StaticResource Card}" Margin="0,16,0,0"><StackPanel><TextBlock Text="统计口径" Style="{StaticResource SectionTitle}"/><TextBlock Text="每日进度只统计正式学习。困难词专项练习单独记录，可在困难词库中查看。" Style="{StaticResource Muted}"/></StackPanel></Border>
                         </StackPanel>
                     </ScrollViewer>
 
                     <!-- 设置 -->
                     <TabControl x:Name="SettingsPage" Visibility="Collapsed" Background="Transparent" BorderThickness="0">
-                        <TabItem Header="学习"><ScrollViewer><StackPanel Margin="4,16"><TextBlock Text="每日任务与调度" Style="{StaticResource SectionTitle}"/><Border Style="{StaticResource Card}"><StackPanel><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="每日新词"/><TextBox Text="{Binding DailyPlan.NewLimit, UpdateSourceTrigger=LostFocus}" Margin="0,6,14,0"/></StackPanel><StackPanel Grid.Column="1"><TextBlock Text="复习软上限"/><TextBox Text="{Binding DailyPlan.SoftReviewLimit, UpdateSourceTrigger=LostFocus}" Margin="0,6,14,0"/></StackPanel><Button Grid.Column="2" Content="保存学习设置" Style="{StaticResource Button.Primary}" Click="SaveDaily_Click" VerticalAlignment="Bottom"/></Grid><TextBlock x:Name="DailyStatus" Style="{StaticResource Muted}" Margin="0,10,0,0"/></StackPanel></Border><TextBlock Text="专业调度参数由 FSRS-6 管理。普通设置保持克制，避免误改历史状态。" Style="{StaticResource Muted}" Margin="0,14,0,0"/></StackPanel></ScrollViewer></TabItem>
+                        <TabItem Header="学习"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="4,16"><TextBlock Text="每日任务与调度" Style="{StaticResource SectionTitle}"/><Border Style="{StaticResource Card}"><StackPanel><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="每日新词"/><TextBox Text="{Binding DailyPlan.NewLimit, UpdateSourceTrigger=LostFocus}" Margin="0,6,14,0"/></StackPanel><StackPanel Grid.Column="1"><TextBlock Text="每日复习上限（建议值）"/><TextBox Text="{Binding DailyPlan.SoftReviewLimit, UpdateSourceTrigger=LostFocus}" Margin="0,6,14,0"/></StackPanel><Button Grid.Column="2" Content="保存学习设置" Style="{StaticResource Button.Primary}" Click="SaveDaily_Click" VerticalAlignment="Bottom"/></Grid><TextBlock x:Name="DailyStatus" Style="{StaticResource Muted}" Margin="0,10,0,0"/></StackPanel></Border><TextBlock Text="新设置从下一次生成计划时生效。当天到期的重学任务会自动追加。" Style="{StaticResource Muted}" Margin="0,14,0,0"/></StackPanel></ScrollViewer></TabItem>
                         <TabItem Header="快捷键"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="4,16"><TextBlock Text="全部快捷键" Style="{StaticResource SectionTitle}"/><TextBlock Text="录制新键位、逐项启用或禁用；冲突时保留原绑定。" Style="{StaticResource Muted}" Margin="0,0,0,12"/><ItemsControl ItemsSource="{Binding Shortcuts.Items}"><ItemsControl.ItemTemplate><DataTemplate><Grid Margin="0,5"><Grid.ColumnDefinitions><ColumnDefinition Width="180"/><ColumnDefinition Width="160"/><ColumnDefinition Width="90"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding Action}" VerticalAlignment="Center"/><TextBox Grid.Column="1" Text="{Binding ChordDisplay, Mode=OneWay}" IsReadOnly="True" Tag="{Binding}" PreviewKeyDown="Shortcut_PreviewKeyDown"/><CheckBox Grid.Column="2" IsChecked="{Binding IsEnabled}" Content="启用" VerticalAlignment="Center"/><Button Grid.Column="3" Content="恢复默认" Tag="{Binding}" Style="{StaticResource Button.Base}" Click="RestoreShortcut_Click"/></Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></ScrollViewer></TabItem>
                         <TabItem Header="悬浮卡与外观">
-                            <ScrollViewer>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <StackPanel Margin="4,16">
                                     <TextBlock Text="悬浮卡与皮肤" Style="{StaticResource SectionTitle}"/>
                                     <Border Style="{StaticResource Card}">
@@ -376,9 +459,9 @@
                                 </StackPanel>
                             </ScrollViewer>
                         </TabItem>
-                        <TabItem Header="发音"><ScrollViewer><StackPanel Margin="4,16"><TextBlock Text="Windows 本机离线发音" Style="{StaticResource SectionTitle}"/><Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="{Binding Pronunciation.Availability.Message}" Style="{StaticResource Muted}"/><CheckBox Content="切换单词后自动朗读" IsChecked="{Binding Pronunciation.Autoplay}" Margin="0,16,0,0"/><StackPanel IsEnabled="{Binding Pronunciation.Autoplay}"><TextBlock Text="每张新词自动朗读次数" Margin="0,14,0,4"/><ComboBox SelectedValue="{Binding Pronunciation.AutoplayRepeatCount}" SelectedValuePath="Content" AutomationProperties.Name="每张新词自动朗读次数"><ComboBoxItem><sys:Int32>1</sys:Int32></ComboBoxItem><ComboBoxItem><sys:Int32>2</sys:Int32></ComboBoxItem><ComboBoxItem><sys:Int32>3</sys:Int32></ComboBoxItem><ComboBoxItem><sys:Int32>4</sys:Int32></ComboBoxItem><ComboBoxItem><sys:Int32>5</sys:Int32></ComboBoxItem><ComboBoxItem><sys:Int32>6</sys:Int32></ComboBoxItem><ComboBoxItem><sys:Int32>7</sys:Int32></ComboBoxItem><ComboBoxItem><sys:Int32>8</sys:Int32></ComboBoxItem><ComboBoxItem><sys:Int32>9</sys:Int32></ComboBoxItem><ComboBoxItem><sys:Int32>10</sys:Int32></ComboBoxItem></ComboBox></StackPanel><TextBlock Text="音量" Margin="0,14,0,4"/><Slider Minimum="0" Maximum="100" Value="{Binding Pronunciation.Volume}"/><TextBlock Text="语速" Margin="0,14,0,4"/><Slider Minimum="-10" Maximum="10" Value="{Binding Pronunciation.Rate}"/><Button Content="保存发音设置" Style="{StaticResource Button.Primary}" HorizontalAlignment="Left" Margin="0,18,0,0" Click="SavePronunciation_Click"/></StackPanel></Border></StackPanel></ScrollViewer></TabItem>
-                        <TabItem Header="数据与备份"><ScrollViewer><StackPanel Margin="4,16"><TextBlock Text="本地数据" Style="{StaticResource SectionTitle}"/><Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="{Binding OfflineStatus}" FontWeight="SemiBold"/><TextBlock Text="词库与关系库：本地只读数据" Style="{StaticResource Muted}" Margin="0,10,0,0"/><TextBlock Text="学习记录与设置：%LOCALAPPDATA%\WordFlow" Style="{StaticResource Muted}" Margin="0,5,0,0"/><TextBlock Margin="0,5,0,0" Style="{StaticResource Muted}"><Run Text="版本 "/><Run Text="{Binding Version, Mode=OneWay}"/></TextBlock></StackPanel></Border><TextBlock Text="备份、恢复、导入与导出将在独立的安全事务中执行；普通卸载默认保留个人数据。" Style="{StaticResource Muted}" Margin="0,14,0,0"/></StackPanel></ScrollViewer></TabItem>
-                        <TabItem Header="高级 FSRS"><ScrollViewer><StackPanel Margin="4,16"><TextBlock Text="FSRS-6 高级设置" Style="{StaticResource SectionTitle}"/><Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="目标保持率与个性化参数" FontWeight="SemiBold"/><TextBlock Text="正式学习按 FSRS-6 安排复习，目标保持率为 90%。当前使用默认参数，未启用个人参数训练。" Style="{StaticResource Muted}" Margin="0,8,0,0"/><TextBlock Text="困难词库会根据你的答题记录调整练习顺序。专项练习不改变正式复习时间。" Style="{StaticResource Muted}" Margin="0,6,0,0"/></StackPanel></Border></StackPanel></ScrollViewer></TabItem>
+                        <TabItem Header="发音"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="4,16"><TextBlock Text="Windows 本机离线发音" Style="{StaticResource SectionTitle}"/><Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="{Binding Pronunciation.Availability.Message}" Style="{StaticResource Muted}"/><CheckBox Content="切换单词后自动朗读" IsChecked="{Binding Pronunciation.Autoplay}" Margin="0,16,0,0"/><StackPanel IsEnabled="{Binding Pronunciation.Autoplay}"><TextBlock Text="每张新词自动朗读次数" Margin="0,14,0,4"/><ComboBox SelectedValue="{Binding Pronunciation.AutoplayRepeatCount}" SelectedValuePath="Content" AutomationProperties.Name="每张新词自动朗读次数"><ComboBoxItem><sys:Int32>1</sys:Int32></ComboBoxItem><ComboBoxItem><sys:Int32>2</sys:Int32></ComboBoxItem><ComboBoxItem><sys:Int32>3</sys:Int32></ComboBoxItem><ComboBoxItem><sys:Int32>4</sys:Int32></ComboBoxItem><ComboBoxItem><sys:Int32>5</sys:Int32></ComboBoxItem><ComboBoxItem><sys:Int32>6</sys:Int32></ComboBoxItem><ComboBoxItem><sys:Int32>7</sys:Int32></ComboBoxItem><ComboBoxItem><sys:Int32>8</sys:Int32></ComboBoxItem><ComboBoxItem><sys:Int32>9</sys:Int32></ComboBoxItem><ComboBoxItem><sys:Int32>10</sys:Int32></ComboBoxItem></ComboBox></StackPanel><TextBlock Text="音量" Margin="0,14,0,4"/><Slider Minimum="0" Maximum="100" Value="{Binding Pronunciation.Volume}"/><TextBlock Text="语速" Margin="0,14,0,4"/><Slider Minimum="-10" Maximum="10" Value="{Binding Pronunciation.Rate}"/><Button Content="保存发音设置" Style="{StaticResource Button.Primary}" HorizontalAlignment="Left" Margin="0,18,0,0" Click="SavePronunciation_Click"/></StackPanel></Border></StackPanel></ScrollViewer></TabItem>
+                        <TabItem Header="数据与备份"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="4,16"><TextBlock Text="本地数据" Style="{StaticResource SectionTitle}"/><Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="{Binding OfflineStatus}" FontWeight="SemiBold"/><TextBlock Text="词库与关系库：本地只读数据" Style="{StaticResource Muted}" Margin="0,10,0,0"/><TextBlock Text="学习记录与设置：%LOCALAPPDATA%\WordFlow" Style="{StaticResource Muted}" Margin="0,5,0,0"/><TextBlock Margin="0,5,0,0" Style="{StaticResource Muted}"><Run Text="版本 "/><Run Text="{Binding Version, Mode=OneWay}"/></TextBlock></StackPanel></Border><TextBlock Text="备份、恢复、导入与导出将在独立的安全事务中执行；普通卸载默认保留个人数据。" Style="{StaticResource Muted}" Margin="0,14,0,0"/></StackPanel></ScrollViewer></TabItem>
+                        <TabItem Header="高级 FSRS"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="4,16"><TextBlock Text="FSRS-6 高级设置" Style="{StaticResource SectionTitle}"/><Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="目标保持率与个性化参数" FontWeight="SemiBold"/><TextBlock Text="正式学习按 FSRS-6 安排复习，目标保持率为 90%。当前使用默认参数，未启用个人参数训练。" Style="{StaticResource Muted}" Margin="0,8,0,0"/><TextBlock Text="困难词库会根据你的答题记录调整练习顺序。专项练习不改变正式复习时间。" Style="{StaticResource Muted}" Margin="0,6,0,0"/></StackPanel></Border></StackPanel></ScrollViewer></TabItem>
                     </TabControl>
                 </Grid>
             </Grid>

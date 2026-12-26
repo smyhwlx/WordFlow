@@ -14,6 +14,10 @@ public partial class DifficultWordsPage : UserControl
     public DifficultWordsPage()
     {
         InitializeComponent();
+        Answer.IsVisibleChanged += (_, _) =>
+        {
+            if (Answer.IsVisible) Motion.Enter(Answer);
+        };
         IsVisibleChanged += async (_, _) =>
         {
             if (!IsVisible && Model is { Practicing: true } model) await model.FinishAsync();
@@ -46,6 +50,14 @@ public partial class DifficultWordsPage : UserControl
 
     internal void HandleShortcut(ShortcutAction action)
     {
+        Motion.Press(action switch
+        {
+            ShortcutAction.Again => AgainButton,
+            ShortcutAction.Hard => HardButton,
+            ShortcutAction.Good => GoodButton,
+            ShortcutAction.ToggleConfusables => CompareButton,
+            _ => null
+        });
         switch (action)
         {
             case ShortcutAction.Again: Submit(Rating.Again); break;

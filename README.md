@@ -6,7 +6,7 @@
     <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-2563EB">
     <img alt=".NET 8" src="https://img.shields.io/badge/.NET-8.0-512BD4">
     <img alt="Offline" src="https://img.shields.io/badge/Mode-100%25%20Offline-10B981">
-    <img alt="Tests" src="https://img.shields.io/badge/Tests-666%20passed-16A34A">
+    <img alt="Tests" src="https://img.shields.io/badge/Tests-668%20passed-16A34A">
   </p>
 </div>
 

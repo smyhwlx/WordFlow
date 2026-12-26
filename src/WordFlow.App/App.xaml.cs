@@ -33,6 +33,9 @@ public partial class App : System.Windows.Application
     private ControlCenterViewModel? controlCenterViewModel;
     private bool exiting;
 
+    private void OnButtonClick(object sender, RoutedEventArgs e) =>
+        Views.Controls.Motion.Press(sender as FrameworkElement);
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);

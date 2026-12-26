@@ -23,7 +23,7 @@ public sealed record WordSuggestion(VocabularyWord Word)
     {
         get
         {
-            string chinese = Word.Chinese;
+            string chinese = Word.Chinese.Replace("\\n", "\n");
             if (string.IsNullOrWhiteSpace(chinese)) return "";
             int lineBreak = chinese.IndexOfAny(['\r', '\n']);
             string firstLine = (lineBreak >= 0 ? chinese[..lineBreak] : chinese).Trim();

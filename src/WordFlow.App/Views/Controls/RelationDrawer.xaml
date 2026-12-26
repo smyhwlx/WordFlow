@@ -20,7 +20,7 @@
         </Style>
         <DataTemplate x:Key="RelationRowTemplate">
             <Border x:Name="RelationRowSurface" Background="{StaticResource Brush.SurfaceRaised}"
-                    BorderBrush="{StaticResource Brush.ControlBorder}" BorderThickness="1" CornerRadius="8" Padding="9">
+                    BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" CornerRadius="12" Padding="10">
                 <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel>
@@ -28,9 +28,9 @@
                             <Border DockPanel.Dock="Right" Background="{StaticResource Brush.AccentSurface}" CornerRadius="{StaticResource Radius.Badge}" Padding="7,3"><TextBlock Text="{Binding Badge}" FontSize="11" Foreground="{StaticResource Brush.AccentStrong}"/></Border>
                             <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding Word}" FontFamily="{StaticResource Font.Display}" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="{Binding Phonetic}" Margin="8,2,0,0" FontSize="11" Foreground="{StaticResource Brush.InkMuted}"/></StackPanel>
                         </DockPanel>
-                        <TextBlock Text="{Binding Chinese}" Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Chinese, Converter={StaticResource Definition}}" Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap"/>
                         <StackPanel x:Name="FullEvidence">
-                            <TextBlock Text="{Binding Contrast}" Margin="0,2,0,0" FontSize="11" Foreground="{StaticResource Brush.InkMuted}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Contrast}" Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource Brush.AccentStrong}" TextWrapping="Wrap"/>
                             <TextBlock Style="{StaticResource CollocationLine}" Text="{Binding Collocation, StringFormat=搭配 · {0}}" Margin="0,2,0,0" FontSize="11" Foreground="{StaticResource Brush.InkMuted}" TextWrapping="Wrap"/>
                         </StackPanel>
                         <Expander x:Name="CompactEvidence" Header="辨析与搭配" Visibility="Collapsed" FontSize="11"
@@ -65,7 +65,7 @@
             </DataTemplate.Triggers>
         </DataTemplate>
     </UserControl.Resources>
-    <Border x:Name="DrawerSurface" Background="{StaticResource Brush.Canvas}" BorderBrush="{StaticResource Brush.ControlBorder}"
+    <Border local:Motion.Cue="{Binding IsOpen}" x:Name="DrawerSurface" Background="{StaticResource Brush.Canvas}" BorderBrush="{StaticResource Brush.ControlBorder}"
             BorderThickness="1" CornerRadius="12" Width="480">
         <Border.Style>
             <Style TargetType="Border">

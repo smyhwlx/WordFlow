@@ -22,7 +22,7 @@ public sealed record DifficultWordRow(DifficultWord Entry)
     public string Due => Entry.Due.ToLocalTime().ToString("MM/dd HH:mm");
     public string Status => Entry.Profile.ProtectedUntil is { } until
         ? $"休息至 {until.ToLocalTime():MM/dd HH:mm}" : Entry.PracticedToday ? "今日已练" : "可练习";
-    public string Evidence => $"不认识 {Entry.Profile.History.Count(a => a.Rating == Rating.Again)} 次 · 模糊 {Entry.Profile.History.Count(a => a.Rating == Rating.Hard)} 次";
+    public string Evidence => $"不认识 {Entry.Profile.History.Count(a => a.Rating == Rating.Again)} · 模糊 {Entry.Profile.History.Count(a => a.Rating == Rating.Hard)}";
     public string Recent => string.Join("   ", Entry.Profile.History.TakeLast(5).Select(a =>
         $"{a.At.ToLocalTime():MM/dd} {(a.Practice ? "练·" : "")}{RatingName(a.Rating)}"));
     private static string RatingName(Rating rating) => rating switch
@@ -56,7 +56,7 @@ public sealed class DifficultWordsViewModel(DifficultWords service, GetConfusabl
     public string Search { get => search; set { if (SetProperty(ref search, value)) ApplyFilter(); } }
     public IReadOnlyList<DifficultWordRow> Rows => rows;
     public DifficultWordRow? Selected { get => selected; set => SetProperty(ref selected, value); }
-    public string Summary => loadFailed ? "困难词读取失败，请刷新重试" : !loaded ? "正在读取学习记录…" : $"待巩固 {all.Count(w => w.Tags != DifficultyTag.Mastered)} 个   ·   今日已练 {all.Count(w => w.Entry.PracticedToday)} 个   ·   已攻克 {all.Count(w => w.Tags == DifficultyTag.Mastered)} 个";
+    public string Summary => loadFailed ? "困难词读取失败，请刷新重试" : !loaded ? "正在读取学习记录…" : $"待巩固 {all.Count(w => w.Tags != DifficultyTag.Mastered)}  ·  今日已练 {all.Count(w => w.Entry.PracticedToday)}  ·  已攻克 {all.Count(w => w.Tags == DifficultyTag.Mastered)}";
     public string Suggestion => !loaded || loadFailed ? "" : all.FirstOrDefault(w => w.Available && !w.Entry.PracticedToday && w.Tags != DifficultyTag.Mastered) is { } next
         ? $"建议先练 {next.Word}  ·  {next.Categories}" : "今天没有新的困难词需要加练";
     public string CountText => loading ? "正在整理学习记录…" : rows.Length == 0 ? "当前条件下没有匹配的单词" : $"共 {rows.Length} 个 · 今日可新练 {rows.Count(w => w.Available && !w.Entry.PracticedToday)} 个 · 选词查看释义";
@@ -71,6 +71,7 @@ public sealed class DifficultWordsViewModel(DifficultWords service, GetConfusabl
     public bool CanReveal => Practicing && !revealed;
     public bool Revealed => revealed;
     public bool CanRate => revealed && !saving;
+    public double RoundProgress => round.Length == 0 ? 0 : (double)index / round.Length;
     public string Progress => $"专项练习    {index + 1} / {round.Length}";
     public string AgainLabel => $"不认识   {labels[ShortcutAction.Again]}";
     public string HardLabel => $"模糊   {labels[ShortcutAction.Hard]}";
@@ -203,7 +204,7 @@ public sealed class DifficultWordsViewModel(DifficultWords service, GetConfusabl
     public async Task FinishAsync()
     {
         if (!Practicing || saving) return;
-        Notice = $"本轮已练 {index - skipped} 个，认识 {index - skipped - missed.Count} 个，待再练 {missed.Count} 个。"
+        Notice = index == 0 ? "" : $"本轮已练 {index - skipped} 个，认识 {index - skipped - missed.Count} 个，待再练 {missed.Count} 个。"
             + (skipped == 0 ? "" : $"已跳过 {skipped} 个状态有变的词。");
         round = [];
         index = 0;

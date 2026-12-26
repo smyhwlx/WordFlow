@@ -116,6 +116,31 @@ public sealed class VocabularySuggestionTests : IDisposable
         Assert.Contains(viewModel.ConfusableResults, item => item.Spelling == "safety");
     }
 
+    [Fact]
+    public async Task Search_prioritizes_exact_spelling_then_prefix_before_limiting_results()
+    {
+        var corpus = Enumerable.Range(0, 210).Select(i => Word($"unsafe{i}", i))
+            .Concat(BuildCorpus()).ToArray();
+        using var viewModel = CreateViewModel(corpus);
+        viewModel.VocabularyQuery = "SAFE";
+        await viewModel.SearchVocabularyAsync();
+
+        Assert.Equal(200, viewModel.VocabularyResults.Count);
+        Assert.Equal("safe", viewModel.VocabularyResults[0].Lemma);
+        Assert.Equal("safety", viewModel.VocabularyResults[1].Lemma);
+    }
+
+    [Fact]
+    public void Escaped_dictionary_breaks_render_as_lines_or_separators_in_compact_results()
+    {
+        var word = Word("word", 1) with { Chinese = @"第一行\n第二行" };
+        Assert.Equal("第一行", new WordSuggestion(word).ChinesePreview);
+        var converter = new WordFlow.App.Views.Controls.DefinitionConverter();
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        Assert.Equal("第一行  ·  第二行", converter.Convert(word.Chinese, typeof(string), "inline", culture));
+        Assert.Equal("第一行\n第二行", converter.Convert(word.Chinese, typeof(string), "full", culture));
+    }
+
     private static IReadOnlyList<VocabularyWord> BuildCorpus()
     {
         // 23 headwords share the "sa" prefix so the 20-candidate cap is exercised by real matching.
